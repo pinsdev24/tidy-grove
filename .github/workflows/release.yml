@@ -1,0 +1,89 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  package:
+    name: Package Apple Silicon and Intel builds
+    runs-on: macos-15
+    timeout-minutes: 25
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: "24"
+          cache: npm
+      - name: Check tag version
+        run: |
+          version=$(node -p 'require("./package.json").version')
+          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ || "$GITHUB_REF_NAME" != "v$version" ]]; then
+            echo "Push a vX.Y.Z tag that matches package.json." >&2
+            exit 1
+          fi
+      - run: npm ci --no-audit --no-fund
+      - run: npm test
+      - run: npm run package:mac
+      - name: Stage release assets
+        run: |
+          version=$(node -p 'require("./package.json").version')
+          mkdir release
+          (
+            cd dist/releases
+            shasum -a 256 -c SHA256SUMS
+            cp "Tidy-Grove-$version-mac-arm64.zip" ../../release/Tidy-Grove-mac-arm64.zip
+            cp "Tidy-Grove-$version-mac-x64.zip" ../../release/Tidy-Grove-mac-x64.zip
+          )
+          cd release
+          shasum -a 256 Tidy-Grove-mac-arm64.zip Tidy-Grove-mac-x64.zip > SHA256SUMS
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: mac-release
+          path: release/
+          if-no-files-found: error
+          compression-level: 0
+
+  publish:
+    name: Publish GitHub release
+    needs: package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: mac-release
+          path: release/
+      - run: sha256sum -c SHA256SUMS
+        working-directory: release
+      - name: Publish verified ZIPs
+        env:
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if draft=$(gh release view "$GITHUB_REF_NAME" --json isDraft --jq .isDraft); then
+            if [ "$draft" = false ]; then
+              echo "Release $GITHUB_REF_NAME is already published."
+              exit 0
+            fi
+          else
+            gh release create "$GITHUB_REF_NAME" --verify-tag --draft --generate-notes \
+              --title "Tidy Grove $GITHUB_REF_NAME" \
+              --notes "Requires macOS 13 Ventura or later. Choose the ZIP for your Mac's chip. The builds use ad-hoc signatures."
+          fi
+          gh release upload "$GITHUB_REF_NAME" --clobber \
+            release/Tidy-Grove-mac-arm64.zip release/Tidy-Grove-mac-x64.zip release/SHA256SUMS
+          gh release edit "$GITHUB_REF_NAME" --draft=false --latest

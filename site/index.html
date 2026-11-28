@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Tidy Grove is a free, open-source Mac cleaner. Review junk, find large files, and uninstall apps with a cleanup you control.">
+    <meta name="theme-color" content="#f7f8f3">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+    <title>Tidy Grove — Free, open-source Mac cleaner</title>
+    <link rel="icon" href="./assets/icon.png" type="image/png">
+    <link rel="stylesheet" href="./styles.css">
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header" id="top">
+      <div class="wrap header-inner">
+        <a class="brand" href="#top">
+          <img src="./assets/icon.png" alt="" width="40" height="40">
+          <span>Tidy Grove</span>
+        </a>
+        <nav aria-label="Main navigation">
+          <a class="nav-features" href="#features">Features</a>
+          <a href="#download">Download</a>
+          <a class="nav-source" href="{{SOURCE_URL}}">{{NAV_SOURCE}}<span class="icon external" aria-hidden="true">&#xe092;</span></a>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main">
+      <section class="wrap hero" aria-labelledby="hero-title">
+        <div class="hero-copy">
+          <h1 id="hero-title">Free disk space <span>on your Mac.</span></h1>
+          <p>Tidy Grove is a free, open-source Mac cleaner for junk files, large downloads, and apps you no longer use.</p>
+          <div class="hero-actions">
+            <a class="button primary" href="#download"><span class="icon" aria-hidden="true">&#xe20a;</span>Download for Mac</a>
+            <a class="button secondary" href="{{SOURCE_URL}}">{{HERO_SOURCE}}<span class="icon external" aria-hidden="true">&#xe092;</span></a>
+          </div>
+          <p class="requirement">macOS 13 Ventura or later</p>
+        </div>
+        <figure class="product-shot">
+          <div class="product-frame">
+            <img src="./assets/overview.png" width="1280" height="840" fetchpriority="high"
+              alt="Tidy Grove’s overview shows a disk storage bar and cards for junk files, large files, and the app uninstaller.">
+          </div>
+          <figcaption>App overview with sample data</figcaption>
+        </figure>
+      </section>
+
+      <section class="wrap features" id="features" aria-labelledby="features-title">
+        <h2 id="features-title">Three ways to clear space</h2>
+        <div class="feature-grid">
+          <article class="feature">
+            <span class="tile sage icon" aria-hidden="true">&#xec54;</span>
+            <h3>Clear junk files</h3>
+            <p>Review app caches and logs that are at least 30 days old.</p>
+          </article>
+          <article class="feature">
+            <span class="tile violet icon" aria-hidden="true">&#xe710;</span>
+            <h3>Find large files</h3>
+            <p>See files using at least 100 MB on disk in Downloads or another personal folder.</p>
+          </article>
+          <article class="feature">
+            <span class="tile sand icon" aria-hidden="true">&#xe5da;</span>
+            <h3>Uninstall apps</h3>
+            <p>Choose an app and review its matching caches, logs, preferences, and saved state separately.</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="wrap control" aria-labelledby="control-title">
+        <span class="control-icon icon" aria-hidden="true">&#xe40c;</span>
+        <div>
+          <h2 id="control-title">Review before you remove</h2>
+          <p>Scans run on your Mac. Check the paths and sizes, select what you want to remove, then confirm the move to the Trash. You can recover items in Finder until you empty it.</p>
+        </div>
+      </section>
+
+      <section class="download" id="download" aria-labelledby="download-title">
+        <div class="wrap download-inner">
+          <div class="download-heading">
+            <h2 id="download-title">Download Tidy Grove</h2>
+            <p>Find your Mac’s chip under <strong>Apple menu → About This Mac</strong>.</p>
+          </div>
+          <div class="download-grid">
+            <article class="download-option">
+              <span class="tile icon" aria-hidden="true">&#xe610;</span>
+              <div><h3>Apple Silicon</h3><p>Macs with an Apple M-series chip</p></div>
+              {{ARM_DOWNLOAD}}
+            </article>
+            <article class="download-option">
+              <span class="tile icon" aria-hidden="true">&#xe610;</span>
+              <div><h3>Intel</h3><p>Macs with an Intel processor</p></div>
+              {{INTEL_DOWNLOAD}}
+            </article>
+          </div>
+          {{RELEASE_DETAILS}}
+        </div>
+      </section>
+    </main>
+
+    <footer class="wrap footer" id="source">
+      <div>
+        <a class="brand" href="#top">
+          <img src="./assets/icon.png" alt="" width="36" height="36"><span>Tidy Grove</span>
+        </a>
+        <p>Free and open source under the MIT License.</p>
+      </div>
+      <nav aria-label="Project links">
+        <a href="./LICENSE.txt">MIT License</a>
+        {{FOOTER_LINKS}}
+      </nav>
+    </footer>
+  </body>
+</html>
