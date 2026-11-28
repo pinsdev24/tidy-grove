@@ -2,6 +2,8 @@
 
 Tidy Grove is a free, open-source Mac cleaner. It scans your Mac locally and gives you a list to review before moving selected items to the Trash.
 
+[Product page](https://tidy-grove.wellhamster64.chatgpt.site/) · [Latest Mac release](https://github.com/pinsdev24/tidy-grove/releases/latest)
+
 ![Tidy Grove overview with sample data](docs/overview.png)
 
 ## What you can clean
