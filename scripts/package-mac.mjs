@@ -16,11 +16,22 @@ const { name, version, productName, description, license } = require('../package
 const electronVersion = require('electron/package.json').version;
 const args = process.argv.slice(2);
 const arches = args.length ? [...new Set(args)] : ['arm64', 'x64'];
-const staging = await mkdtemp(join(tmpdir(), 'tidy-grove-package-'));
 const releases = resolve('dist/releases');
 const mac = process.platform === 'darwin';
 const crossSigner = process.env.TIDY_GROVE_RCODESIGN;
 const localZips = process.env.TIDY_GROVE_ELECTRON_ZIPS;
+const {
+  TIDY_GROVE_DEVELOPER_ID: identity,
+  TIDY_GROVE_SIGNING_KEYCHAIN: keychain,
+  TIDY_GROVE_NOTARY_KEY_PATH: appleApiKey,
+  APPLE_NOTARY_KEY_ID: appleApiKeyId,
+  APPLE_NOTARY_ISSUER_ID: appleApiIssuer,
+} = process.env;
+const distribution = Boolean(identity || keychain || appleApiKey);
+if (distribution && (!mac || !identity || !keychain || !appleApiKey || !appleApiKeyId || !appleApiIssuer)) {
+  throw new Error('Developer ID signing and notarization require macOS and complete signing credentials.');
+}
+const staging = await mkdtemp(join(tmpdir(), 'tidy-grove-package-'));
 
 async function sha256(path) {
   const hash = createHash('sha256');
@@ -70,6 +81,19 @@ async function sign(bundle) {
   }
 }
 
+async function verifyDistributionArchive(archive) {
+  const extracted = await mkdtemp(join(staging, 'verify-'));
+  try {
+    await exec('/usr/bin/ditto', ['-x', '-k', archive, extracted]);
+    const app = join(extracted, productName + '.app');
+    await exec('/usr/bin/codesign', ['--verify', '--deep', '--strict', app]);
+    await exec('/usr/bin/xcrun', ['stapler', 'validate', app]);
+    await exec('/usr/bin/syspolicy_check', ['distribution', app]);
+  } finally {
+    await rm(extracted, { recursive: true, force: true });
+  }
+}
+
 try {
   if (arches.some((arch) => arch !== 'arm64' && arch !== 'x64')) {
     throw new Error('Mac architectures are arm64 and x64.');
@@ -100,6 +124,10 @@ try {
     prune: false,
     asar: true,
     asarIntegrityDigest: mac,
+    ...(distribution && {
+      osxSign: { identity, keychain, hardenedRuntime: true, preAutoEntitlements: false, continueOnError: false },
+      osxNotarize: { appleApiKey, appleApiKeyId, appleApiIssuer },
+    }),
     icon: resolve('assets/tidy-grove.icns'),
     download: { cacheRoot: process.env.ELECTRON_CACHE },
     electronZipDir: localZips,
@@ -117,13 +145,14 @@ try {
     const bundle = join(directory, productName + '.app');
     const file = 'Tidy-Grove-' + version + '-mac-' + arch + '.zip';
     const archive = join(releases, file);
-    await sign(bundle);
+    if (!distribution) await sign(bundle);
     await rm(archive, { force: true });
     if (mac) {
       await exec('/usr/bin/ditto', ['-c', '-k', '--sequesterRsrc', '--keepParent', bundle, archive]);
     } else {
       await exec('zip', ['-q', '-r', '-y', archive, basename(bundle)], { cwd: dirname(bundle) });
     }
+    if (distribution) await verifyDistributionArchive(archive);
     checksums.push(await sha256(archive) + '  ' + file);
     console.log(archive);
   }

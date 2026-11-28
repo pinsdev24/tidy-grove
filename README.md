@@ -2,7 +2,7 @@
 
 Tidy Grove is a free, open-source Mac cleaner. It scans your Mac locally and gives you a list to review before moving selected items to the Trash.
 
-[Product page](https://tidy-grove.wellhamster64.chatgpt.site/) · [Latest Mac release](https://github.com/pinsdev24/tidy-grove/releases/latest)
+[Product page](https://pinsdev24.github.io/tidy-grove/) · [Latest Mac release](https://github.com/pinsdev24/tidy-grove/releases/latest)
 
 ![Tidy Grove overview with sample data](docs/overview.png)
 
@@ -26,11 +26,15 @@ The desktop app ships with its interface, fonts, and artwork on disk. Scans run 
 
 ## Run on a Mac
 
-Tidy Grove requires **macOS 13 Ventura or later**. The Apple Silicon build is labeled `arm64`. The Intel build is labeled `x64`. Extract the matching ZIP and move **Tidy Grove.app** into Applications.
+Tidy Grove requires **macOS 13 Ventura or later**. For a notarized release, download the `arm64` ZIP for Apple Silicon or the `x64` ZIP for Intel. Extract it and move **Tidy Grove.app** into Applications.
 
-The ZIP builds are ad-hoc signed and require Apple notarization to pass Gatekeeper as a downloaded release. If macOS blocks the downloaded app, build and run it locally from source with Node.js 22.12 or later. [Node.js downloads](https://nodejs.org/)
+### Build from source
+
+The **v0.1.0** ZIPs are ad-hoc signed. If Gatekeeper shows “Apple could not verify Tidy Grove,” click **Done** and build the app on your Mac. Install Node.js 22.12 or later, then run these commands in Terminal. [Node.js downloads](https://nodejs.org/)
 
 ```sh
+git clone https://github.com/pinsdev24/tidy-grove.git
+cd tidy-grove
 npm ci
 npm start
 ```
@@ -50,6 +54,18 @@ On GitHub, the latest release offers separate Apple Silicon and Intel ZIPs and a
 
 The CI workflow runs the tests and builds on Linux and macOS for pushes and pull requests to `main`. In the public repository’s Pages settings, select **GitHub Actions** as the source. The Product page workflow then deploys changes to the site from `main`.
 
-Push a `vX.Y.Z` tag that matches the version in `package.json` to release the app. The Release workflow tests the code, builds and ad-hoc signs both architectures on macOS, then publishes the ZIPs and checksums to GitHub Releases. Both download links on the product page follow the latest published release.
+### Sign and notarize a Mac release
+
+An authorized member of an Apple Developer team can configure a Developer ID Application certificate and a team App Store Connect API key that can submit notarization requests. Add the following under **Settings → Secrets and variables → Actions** in the GitHub repository. [Apple’s notarization documentation](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution)
+
+| Secret | Value |
+| --- | --- |
+| `MACOS_CERTIFICATE_BASE64` | Base64-encoded `.p12` export of the Developer ID Application certificate and its private key |
+| `MACOS_CERTIFICATE_PASSWORD` | Password for the `.p12` export |
+| `APPLE_NOTARY_KEY_BASE64` | Base64-encoded App Store Connect team API key `.p8` file |
+| `APPLE_NOTARY_KEY_ID` | Key ID for the `.p8` file |
+| `APPLE_NOTARY_ISSUER_ID` | Team API issuer ID |
+
+Push a new `vX.Y.Z` tag that matches `package.json`. The Release workflow signs both architectures with Hardened Runtime, submits them to Apple and staples the tickets. It checks the ZIPs by extracting them and running macOS distribution checks before publishing them. The product page links to the latest release.
 
 Tidy Grove uses the MIT License. Packaged builds include license notices for bundled dependencies. [License](LICENSE)

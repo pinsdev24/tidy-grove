@@ -17,7 +17,7 @@ if (!/^[a-z0-9][a-z0-9-]{0,38}\/[a-z0-9][a-z0-9._-]{0,99}$/i.test(repository)) {
 const github = 'https://github.com/' + repository;
 const releases = github + '/releases';
 const latest = releases + '/latest/download/';
-const install = github + '#run-on-a-mac';
+const install = github + '#build-from-source';
 
 function download(architecture, label) {
   if (preview) return '<span class="download-pending">Release pending</span>';
@@ -34,7 +34,7 @@ const tokens = {
   RELEASE_DETAILS: preview
     ? '<div class="release-details"><p>Mac downloads and the GitHub link will be available when the first public release is published.</p></div>'
     : `<div class="release-details">
-      <p>These builds use ad-hoc signatures. If macOS blocks a downloaded ZIP, you can <a href="${install}">build Tidy Grove locally</a>.</p>
+      <p>The v0.1.0 ZIPs use ad-hoc signing, so Gatekeeper may block them. <a href="${install}">Build and run Tidy Grove from source</a>.</p>
       <div class="release-links"><a href="${releases}">Release notes</a><a href="${latest}SHA256SUMS">SHA-256 checksums</a></div>
     </div>`,
   FOOTER_LINKS: preview
