@@ -3,112 +3,232 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="Tidy Grove is a free, open-source Mac cleaner. Review junk, find large files, and uninstall apps with a cleanup you control.">
-    <meta name="theme-color" content="#f7f8f3">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+    <meta name="description" content="Tidy Grove is a free, open-source Mac cleaner. Review junk files, find large downloads, and uninstall apps with an on-device cleanup you control.">
+    <meta name="theme-color" content="#152a1e">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
     <title>Tidy Grove — Free, open-source Mac cleaner</title>
     <link rel="icon" href="./assets/icon.png" type="image/png">
+    <link rel="preload" as="image" href="./assets/grove-canopy.webp">
     <link rel="stylesheet" href="./styles.css">
+    <script src="./features.js" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
     <header class="site-header" id="top">
       <div class="wrap header-inner">
         <a class="brand" href="#top">
-          <img src="./assets/icon.png" alt="" width="40" height="40">
+          <img src="./assets/icon.png" alt="" width="39" height="39">
           <span>Tidy Grove</span>
         </a>
-        <nav aria-label="Main navigation">
-          <a class="nav-features" href="#features">Features</a>
-          <a href="#download">Download</a>
-          <a class="nav-source" href="{{SOURCE_URL}}">{{NAV_SOURCE}}<span class="icon external" aria-hidden="true">&#xe092;</span></a>
+        <nav class="section-nav" aria-label="Page sections">
+          <a href="#features">Features</a>
+          <a href="#how-it-works">How it works</a>
+          <a href="#faq">FAQ</a>
         </nav>
+        <div class="header-actions">
+          <a class="source-link" href="{{SOURCE_URL}}">
+            <span class="icon" aria-hidden="true">&#xe576;</span>{{NAV_SOURCE}}
+          </a>
+          <a class="button button--compact button--forest" href="#download">
+            Get Tidy Grove<span class="icon" aria-hidden="true">&#xe03e;</span>
+          </a>
+        </div>
       </div>
     </header>
 
     <main id="main">
-      <section class="wrap hero" aria-labelledby="hero-title">
-        <div class="hero-copy">
-          <h1 id="hero-title">Free disk space <span>on your Mac.</span></h1>
-          <p>Tidy Grove is a free, open-source Mac cleaner for junk files, large downloads, and apps you no longer use.</p>
-          <div class="hero-actions">
-            <a class="button primary" href="#download"><span class="icon" aria-hidden="true">&#xe20a;</span>Download for Mac</a>
-            <a class="button secondary" href="{{SOURCE_URL}}">{{HERO_SOURCE}}<span class="icon external" aria-hidden="true">&#xe092;</span></a>
+      <section class="hero" aria-labelledby="hero-title">
+        <div class="wrap hero-layout">
+          <div class="hero-copy">
+            <p class="hero-label">Free, open-source Mac cleaner</p>
+            <h1 id="hero-title">Free up space<br> on your Mac.</h1>
+            <p class="hero-description">Find junk files, large downloads, and apps you no longer use. Review what you select before moving it to the Trash.</p>
+            <div class="hero-actions">
+              <a class="button button--lime" href="#download">
+                <span class="icon" aria-hidden="true">&#xe20c;</span>Get it for Mac
+              </a>
+              <a class="button button--glass" href="./demo/">
+                <span class="icon" aria-hidden="true">&#xe3d2;</span>Try the demo
+              </a>
+            </div>
+            <p class="hero-requirement"><span class="icon" aria-hidden="true">&#xe586;</span>macOS 13 Ventura or later</p>
           </div>
-          <p class="requirement">macOS 13 Ventura or later</p>
-        </div>
-        <figure class="product-shot">
-          <div class="product-frame">
+          <figure class="hero-product">
             <img src="./assets/overview.png" width="1280" height="840" fetchpriority="high"
-              alt="Tidy Grove’s overview shows a disk storage bar and cards for junk files, large files, and the app uninstaller.">
-          </div>
-          <figcaption>App overview with sample data</figcaption>
-        </figure>
+              alt="The Tidy Grove app shows a storage overview and tools for junk files, large files, and uninstalling apps.">
+            <figcaption>App overview with sample data</figcaption>
+          </figure>
+        </div>
       </section>
 
       <section class="wrap features" id="features" aria-labelledby="features-title">
-        <h2 id="features-title">Three ways to clear space</h2>
-        <div class="feature-grid">
-          <article class="feature">
-            <span class="tile sage icon" aria-hidden="true">&#xec54;</span>
-            <h3>Clear junk files</h3>
-            <p>Review app caches and logs that are at least 30 days old.</p>
+        <div class="section-head">
+          <h2 id="features-title">See what you can clear.</h2>
+          <p>Pick a tool to see what it finds on your Mac.</p>
+        </div>
+        <div class="feature-tabs" role="tablist" aria-label="Cleanup tools" hidden>
+          <button class="feature-tab" type="button" role="tab" id="tab-junk" aria-controls="panel-junk" aria-selected="true">
+            <span class="icon" aria-hidden="true">&#xec54;</span>Junk files
+          </button>
+          <button class="feature-tab" type="button" role="tab" id="tab-large" aria-controls="panel-large" aria-selected="false" tabindex="-1">
+            <span class="icon" aria-hidden="true">&#xe710;</span>Large files
+          </button>
+          <button class="feature-tab" type="button" role="tab" id="tab-apps" aria-controls="panel-apps" aria-selected="false" tabindex="-1">
+            <span class="icon" aria-hidden="true">&#xe5da;</span>App uninstaller
+          </button>
+        </div>
+
+        <div class="feature-panels">
+          <article class="feature-panel feature-panel--sage" id="panel-junk">
+            <div class="feature-copy">
+              <span class="tile icon" aria-hidden="true">&#xec54;</span>
+              <h3>Clear caches and old logs.</h3>
+              <p>Review user app caches or logs at least 30 days old. Check the size and location of each item before removing it.</p>
+            </div>
+            <div class="feature-stage">
+              <div class="sample-results">
+                <div class="sample-title"><strong>Junk files</strong><span>Sample results</span></div>
+                <ul class="sample-list">
+                  <li><span class="sample-icon icon" aria-hidden="true">&#xec54;</span><div><strong>Arc</strong><span>App cache</span></div><span>1.73 GB</span></li>
+                  <li><span class="sample-icon icon" aria-hidden="true">&#xec54;</span><div><strong>Figma</strong><span>App cache</span></div><span>1.21 GB</span></li>
+                  <li><span class="sample-icon icon" aria-hidden="true">&#xe710;</span><div><strong>install.log.1</strong><span>Archived log</span></div><span>218 MB</span></li>
+                </ul>
+              </div>
+            </div>
           </article>
-          <article class="feature">
-            <span class="tile violet icon" aria-hidden="true">&#xe710;</span>
-            <h3>Find large files</h3>
-            <p>See files using at least 100 MB on disk in Downloads or another personal folder.</p>
+
+          <article class="feature-panel feature-panel--lavender" id="panel-large">
+            <div class="feature-copy">
+              <span class="tile icon" aria-hidden="true">&#xe710;</span>
+              <h3>Find the files taking up room.</h3>
+              <p>See files using at least 100 MB on disk. Start in Downloads or choose another personal folder to scan.</p>
+            </div>
+            <div class="feature-stage">
+              <div class="sample-results">
+                <div class="sample-title"><strong>Large files</strong><span>Sample results</span></div>
+                <ul class="sample-list">
+                  <li><span class="sample-icon icon" aria-hidden="true">&#xe710;</span><div><strong>Footage selects.zip</strong><span>Downloads</span></div><span>7.84 GB</span></li>
+                  <li><span class="sample-icon icon" aria-hidden="true">&#xe710;</span><div><strong>Coastline rough cut.mov</strong><span>Downloads</span></div><span>4.38 GB</span></li>
+                  <li><span class="sample-icon icon" aria-hidden="true">&#xe710;</span><div><strong>Portfolio export.pdf</strong><span>Downloads</span></div><span>482 MB</span></li>
+                </ul>
+              </div>
+            </div>
           </article>
-          <article class="feature">
-            <span class="tile sand icon" aria-hidden="true">&#xe5da;</span>
-            <h3>Uninstall apps</h3>
-            <p>Choose an app and review its matching caches, logs, preferences, and saved state separately.</p>
+
+          <article class="feature-panel feature-panel--sand" id="panel-apps">
+            <div class="feature-copy">
+              <span class="tile icon" aria-hidden="true">&#xe5da;</span>
+              <h3>Uninstall apps and review leftovers.</h3>
+              <p>Select an app to see matching caches, logs, preferences, and saved state. Choose which items to move individually.</p>
+            </div>
+            <div class="feature-stage">
+              <div class="sample-results">
+                <div class="sample-title"><strong>Review Blender</strong><span>Sample results</span></div>
+                <ul class="sample-list">
+                  <li><span class="sample-icon icon" aria-hidden="true">&#xe5da;</span><div><strong>Blender.app</strong><span>App bundle</span></div><span>2.78 GB</span></li>
+                  <li><span class="sample-icon icon" aria-hidden="true">&#xec54;</span><div><strong>Blender cache</strong><span>Related file</span></div><span>415 MB</span></li>
+                  <li><span class="sample-icon icon" aria-hidden="true">&#xe710;</span><div><strong>Blender preferences</strong><span>Related file</span></div><span>68 KB</span></li>
+                </ul>
+              </div>
+            </div>
           </article>
+        </div>
+        <a class="text-link feature-demo-link" href="./demo/">Explore the interactive demo<span class="icon" aria-hidden="true">&#xe06c;</span></a>
+      </section>
+
+      <section class="workflow" id="how-it-works" aria-labelledby="workflow-title">
+        <div class="wrap workflow-layout">
+          <div class="workflow-copy">
+            <span class="tile icon" aria-hidden="true">&#xe40c;</span>
+            <h2 id="workflow-title">Review before<br> you remove.</h2>
+            <p>Tidy Grove scans files on your Mac. Scan results stay in the app for the session.</p>
+          </div>
+          <ol class="workflow-steps">
+            <li>
+              <span class="step-icon icon" aria-hidden="true">&#xe256;</span>
+              <div><h3>Scan a location</h3><p>Start with junk files, large files, or installed apps.</p></div>
+            </li>
+            <li>
+              <span class="step-icon icon" aria-hidden="true">&#xe184;</span>
+              <div><h3>Choose what to remove</h3><p>Review the file paths and sizes before selecting anything.</p></div>
+            </li>
+            <li>
+              <span class="step-icon icon" aria-hidden="true">&#xe4aa;</span>
+              <div><h3>Confirm the move to Trash</h3><p>Recover items in Finder until you empty the Trash.</p></div>
+            </li>
+          </ol>
         </div>
       </section>
 
-      <section class="wrap control" aria-labelledby="control-title">
-        <span class="control-icon icon" aria-hidden="true">&#xe40c;</span>
-        <div>
-          <h2 id="control-title">Review before you remove</h2>
-          <p>Scans run on your Mac. Check the paths and sizes, select what you want to remove, then confirm the move to the Trash. You can recover items in Finder until you empty it.</p>
+      <section class="wrap download" id="download" aria-labelledby="download-title">
+        <div class="section-head">
+          <h2 id="download-title">Get Tidy Grove.</h2>
+          <p>For Apple Silicon and Intel Macs running macOS 13 Ventura or later.</p>
         </div>
-      </section>
-
-      <section class="download" id="download" aria-labelledby="download-title">
-        <div class="wrap download-inner">
-          <div class="download-heading">
-            <h2 id="download-title">Download Tidy Grove</h2>
+        <div class="download-layout">
+          <div class="download-card">
+            <h3>Download a ZIP</h3>
             <p>Find your Mac’s chip under <strong>Apple menu → About This Mac</strong>.</p>
+            <div class="download-options">
+              <div class="download-option">
+                <span class="tile icon" aria-hidden="true">&#xe610;</span>
+                <div><strong>Apple Silicon</strong><span>Apple M-series</span></div>
+                {{ARM_DOWNLOAD}}
+              </div>
+              <div class="download-option">
+                <span class="tile icon" aria-hidden="true">&#xe610;</span>
+                <div><strong>Intel</strong><span>Intel processor</span></div>
+                {{INTEL_DOWNLOAD}}
+              </div>
+            </div>
+            {{RELEASE_DETAILS}}
           </div>
-          <div class="download-grid">
-            <article class="download-option">
-              <span class="tile icon" aria-hidden="true">&#xe610;</span>
-              <div><h3>Apple Silicon</h3><p>Macs with an Apple M-series chip</p></div>
-              {{ARM_DOWNLOAD}}
-            </article>
-            <article class="download-option">
-              <span class="tile icon" aria-hidden="true">&#xe610;</span>
-              <div><h3>Intel</h3><p>Macs with an Intel processor</p></div>
-              {{INTEL_DOWNLOAD}}
-            </article>
+
+          <div class="download-card source-card" id="build-from-source">
+            <span class="tile icon" aria-hidden="true">&#xeae8;</span>
+            <h3>Build from source</h3>
+            <p>Use this route if Gatekeeper blocks the v0.1.0 ZIP. Install Node.js 22.12 or later, then run these commands in Terminal on your Mac. <a href="https://nodejs.org/en/download">Node.js downloads</a></p>
+            <pre><code>git clone {{CLONE_URL}}
+cd {{REPO_SLUG}}
+npm ci
+npm start</code></pre>
+            <a class="text-link" href="{{INSTALL_URL}}">Full build instructions<span class="icon" aria-hidden="true">&#xe092;</span></a>
           </div>
-          {{RELEASE_DETAILS}}
+        </div>
+      </section>
+
+      <section class="wrap faq" id="faq" aria-labelledby="faq-title">
+        <div class="faq-intro">
+          <h2 id="faq-title">Questions?</h2>
+          <p>What to know before your first scan.</p>
+        </div>
+        <div class="faq-list">
+          <details>
+            <summary>Which ZIP should I download?<span class="icon" aria-hidden="true">&#xe3d4;</span></summary>
+            <p>Open <strong>Apple menu → About This Mac</strong>. If you see an Apple M-series chip, choose Apple Silicon. If you see an Intel processor, choose Intel.</p>
+          </details>
+          <details>
+            <summary>When will I see more free space?<span class="icon" aria-hidden="true">&#xe3d4;</span></summary>
+            <p>Items in the Trash still use disk space. Empty the Trash in Finder when you’re ready to remove them permanently, then scan again to see your available space.</p>
+          </details>
+          <details>
+            <summary>Which folders can Tidy Grove scan?<span class="icon" aria-hidden="true">&#xe3d4;</span></summary>
+            <p>It looks for caches and logs in your user Library and lists apps in the Applications folders. You choose the personal folder for the large-file scan. The scanner skips locations that macOS permissions make unavailable.</p>
+          </details>
         </div>
       </section>
     </main>
 
-    <footer class="wrap footer" id="source">
-      <div>
+    <footer class="site-footer" id="source">
+      <div class="wrap footer-inner">
         <a class="brand" href="#top">
-          <img src="./assets/icon.png" alt="" width="36" height="36"><span>Tidy Grove</span>
+          <img src="./assets/icon.png" alt="" width="34" height="34"><span>Tidy Grove</span>
         </a>
-        <p>Free and open source under the MIT License.</p>
+        <nav aria-label="Project links">
+          <a href="./LICENSE.txt">MIT License</a>
+          {{FOOTER_LINKS}}
+        </nav>
       </div>
-      <nav aria-label="Project links">
-        <a href="./LICENSE.txt">MIT License</a>
-        {{FOOTER_LINKS}}
-      </nav>
     </footer>
   </body>
 </html>

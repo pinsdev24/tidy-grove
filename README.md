@@ -2,7 +2,7 @@
 
 Tidy Grove is a free, open-source Mac cleaner. It scans your Mac locally and gives you a list to review before moving selected items to the Trash.
 
-[Product page](https://pinsdev24.github.io/tidy-grove/) · [Latest Mac release](https://github.com/pinsdev24/tidy-grove/releases/latest)
+[Product page on GitHub Pages](https://pinsdev24.github.io/tidy-grove/) · [Latest Mac release](https://github.com/pinsdev24/tidy-grove/releases/latest)
 
 ![Tidy Grove overview with sample data](docs/overview.png)
 
@@ -48,7 +48,7 @@ On GitHub, the latest release offers separate Apple Silicon and Intel ZIPs and a
 - `npm run dev` serves a browser preview at `http://localhost:4173` with sample data.
 - `npm test` exercises the scanner and cleanup flow in temporary fixture folders with a mock Trash.
 - `npm run build` checks TypeScript and builds the desktop renderer, preload, and main process.
-- `npm run build:site` builds the static product page in `dist/site`. GitHub Actions sets `GITHUB_REPOSITORY` so the page links to the correct repository and release assets.
+- `npm run build:site` builds the product page and interactive sample-data demo in `dist/site`. GitHub Actions sets `GITHUB_REPOSITORY` so the page links to the correct repository and release assets.
 
 ## Publish
 
