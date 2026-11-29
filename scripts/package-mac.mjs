@@ -15,7 +15,8 @@ const require = createRequire(import.meta.url);
 const { name, version, productName, description, license } = require('../package.json');
 const electronVersion = require('electron/package.json').version;
 const args = process.argv.slice(2);
-const arches = args.length ? [...new Set(args)] : ['arm64', 'x64'];
+const localApp = args.length === 1 && args[0] === '--local-app';
+const arches = localApp ? [process.arch] : [...new Set(args.length ? args : ['arm64', 'x64'])];
 const releases = resolve('dist/releases');
 const mac = process.platform === 'darwin';
 const crossSigner = process.env.TIDY_GROVE_RCODESIGN;
@@ -27,7 +28,8 @@ const {
   APPLE_NOTARY_KEY_ID: appleApiKeyId,
   APPLE_NOTARY_ISSUER_ID: appleApiIssuer,
 } = process.env;
-const distribution = Boolean(identity || keychain || appleApiKey);
+const distribution = !localApp && Boolean(identity || keychain || appleApiKey);
+if (localApp && !mac) throw new Error('Build the local app on your Mac.');
 if (distribution && (!mac || !identity || !keychain || !appleApiKey || !appleApiKeyId || !appleApiIssuer)) {
   throw new Error('Developer ID signing and notarization require macOS and complete signing credentials.');
 }
@@ -107,8 +109,8 @@ try {
     cp('LICENSE', join(staging, 'LICENSE')),
     writeFile(join(staging, 'package.json'), JSON.stringify(metadata, null, 2) + '\n'),
     notices().then((text) => writeFile(join(staging, 'ThirdPartyNotices.txt'), text)),
-    mkdir(releases, { recursive: true }),
   ]);
+  if (!localApp) await mkdir(releases, { recursive: true });
   const packages = await packager({
     dir: staging,
     name: productName,
@@ -119,7 +121,7 @@ try {
     platform: 'darwin',
     arch: arches,
     electronVersion,
-    out: resolve('dist/mac'),
+    out: resolve(localApp ? 'dist/local' : 'dist/mac'),
     overwrite: true,
     prune: false,
     asar: true,
@@ -143,9 +145,14 @@ try {
   for (const directory of packages) {
     const arch = basename(directory).split('-').at(-1);
     const bundle = join(directory, productName + '.app');
+    if (!distribution) await sign(bundle);
+    if (localApp) {
+      console.log('Built ' + bundle);
+      if (!process.env.CI) await exec('/usr/bin/open', ['-R', bundle]);
+      continue;
+    }
     const file = 'Tidy-Grove-' + version + '-mac-' + arch + '.zip';
     const archive = join(releases, file);
-    if (!distribution) await sign(bundle);
     await rm(archive, { force: true });
     if (mac) {
       await exec('/usr/bin/ditto', ['-c', '-k', '--sequesterRsrc', '--keepParent', bundle, archive]);
@@ -156,7 +163,7 @@ try {
     checksums.push(await sha256(archive) + '  ' + file);
     console.log(archive);
   }
-  await writeFile(join(releases, 'SHA256SUMS'), checksums.sort().join('\n') + '\n');
+  if (checksums.length) await writeFile(join(releases, 'SHA256SUMS'), checksums.sort().join('\n') + '\n');
 } finally {
   await rm(staging, { recursive: true, force: true });
 }

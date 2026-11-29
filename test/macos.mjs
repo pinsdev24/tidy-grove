@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { access, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { test } from 'node:test';
 import { _electron as electron } from 'playwright-core';
-import electronPath from 'electron';
+
 
 const verifyWholeDisk = process.env.TIDY_GROVE_FULL_SCAN === '1';
 
@@ -19,7 +19,11 @@ test('Mac desktop scans real files, respects a keeper, uses Finder Trash and can
     const copy = join(fixture, 'Copies/Second.bin');
     await writeFile(keep, contents);
     await writeFile(copy, contents);
-    const app = await electron.launch({ executablePath: electronPath, args: ['.'] });
+    const packaged = process.env.TIDY_GROVE_PACKAGED === '1';
+    const executablePath = packaged
+      ? resolve('dist/local/Tidy Grove-darwin-' + process.arch, 'Tidy Grove.app/Contents/MacOS/Tidy Grove')
+      : (await import('electron')).default;
+    const app = await electron.launch({ executablePath, args: packaged ? [] : ['.'] });
     t.after(() => app.close());
     const window = await app.firstWindow();
     window.setDefaultTimeout(20_000);

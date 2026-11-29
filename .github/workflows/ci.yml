@@ -46,8 +46,15 @@ jobs:
       - name: Exercise the production browser demo
         if: runner.os == 'Linux'
         run: npm run test:preview
-      - name: Exercise the desktop app and native Trash
+      - name: Exercise the desktop app from source
+        if: runner.os == 'macOS'
+        run: npm run test:mac
+      - name: Build the local Mac app bundle
+        if: runner.os == 'macOS'
+        run: node scripts/package-mac.mjs --local-app
+      - name: Exercise the packaged desktop app and native Trash
         if: runner.os == 'macOS'
         env:
+          TIDY_GROVE_PACKAGED: "1"
           TIDY_GROVE_FULL_SCAN: ${{ inputs.full_disk && '1' || '0' }}
         run: npm run test:mac

@@ -49,7 +49,9 @@ npm start
 
 For a new checkout, run `git clone https://github.com/pinsdev24/tidy-grove.git`, then `cd tidy-grove`, `npm ci` and `npm start`.
 
-To create a local Tidy Grove.app, run `npm run package:mac -- arm64` on Apple Silicon or `npm run package:mac -- x64` on Intel. Extract the ZIP in `dist/releases` and move the app to Applications. Public distribution uses the notarized release workflow below.
+To use a dedicated **Tidy Grove.app**, run `npm run app:mac` in the clone after `npm ci`. It builds for your Mac’s architecture and reveals the app in Finder. Drag it to Applications, open it, and use **Disk access** if you want to scan protected folders. This is a locally signed build. Public distribution uses the notarized release workflow below.
+
+For a local ZIP, run `npm run package:mac -- arm64` on Apple Silicon or `npm run package:mac -- x64` on Intel. The archives are written to `dist/releases`.
 
 ## Develop
 
