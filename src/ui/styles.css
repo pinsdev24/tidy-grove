@@ -6,12 +6,6 @@
   font-display: swap;
 }
 
-@font-face {
-  font-family: "Grove Icons";
-  src: url("@phosphor-icons/web/regular/Phosphor.woff2") format("woff2");
-  font-display: block;
-}
-
 :root {
   color-scheme: light;
   font-family: "DM Sans", -apple-system, BlinkMacSystemFont, sans-serif;
@@ -40,14 +34,11 @@ button:disabled { cursor: default; }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
 
 .icon {
-  display: inline-grid;
-  place-items: center;
+  display: inline-block;
   width: 1em;
   height: 1em;
   flex: none;
-  font: normal 1em / 1 "Grove Icons";
-  letter-spacing: 0;
-  font-synthesis: none;
+  vertical-align: -.125em;
 }
 
 .sr-only {

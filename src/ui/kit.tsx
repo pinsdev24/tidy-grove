@@ -1,41 +1,46 @@
 import { useEffect, useRef, type ComponentProps, type ReactNode } from 'react';
+import {
+  AppWindow, ArrowLeft, ArrowUpRight, BrushCleaning, ChartPie, ChevronRight, CircleCheck,
+  Copy, File, Files, FileText, Folder, FolderOpen, HardDrive, Layers, LayoutGrid, LoaderCircle,
+  PanelLeftClose, PanelLeftOpen, RefreshCw, Scan, Search, Settings, ShieldCheck, Trash2, TriangleAlert, X,
+} from 'lucide-react';
 import type { CleanupItem, ItemKind } from '../model.ts';
 
-const glyphs = {
-  map: '\ue15a',
-  scan: '\uebb6',
-  copies: '\ue1cc',
-  stack: '\ue466',
-  clock: '\ue1a0',
-  down: '\ue136',
-  apps: '\ue5da',
-  arrow: '\ue092',
-  back: '\ue058',
-  broom: '\uec54',
-  check: '\ue184',
-  chevron: '\ue13a',
-  close: '\ue4f6',
-  drive: '\ue29e',
-  file: '\ue230',
-  files: '\ue710',
-  folder: '\ue24a',
-  folderOpen: '\ue256',
-  log: '\ue23a',
-  overview: '\ue464',
-  plant: '\uebae',
-  refresh: '\ue036',
-  search: '\ue30c',
-  settings: '\ue272',
-  shield: '\ue40c',
-  spinner: '\ueb44',
-  trash: '\ue4a6',
-  warning: '\ue4e2',
+const icons = {
+  apps: AppWindow,
+  arrow: ArrowUpRight,
+  back: ArrowLeft,
+  broom: BrushCleaning,
+  check: CircleCheck,
+  chevron: ChevronRight,
+  close: X,
+  copies: Copy,
+  drive: HardDrive,
+  file: File,
+  files: Files,
+  folder: Folder,
+  folderOpen: FolderOpen,
+  log: FileText,
+  map: ChartPie,
+  overview: LayoutGrid,
+  refresh: RefreshCw,
+  scan: Scan,
+  search: Search,
+  settings: Settings,
+  shield: ShieldCheck,
+  sidebarClose: PanelLeftClose,
+  sidebarOpen: PanelLeftOpen,
+  spinner: LoaderCircle,
+  stack: Layers,
+  trash: Trash2,
+  warning: TriangleAlert,
 } as const;
 
-export type IconName = keyof typeof glyphs;
+export type IconName = keyof typeof icons;
 
 export function Icon({ name, className = '' }: { name: IconName; className?: string }) {
-  return <span className={'icon ' + className} aria-hidden="true">{glyphs[name]}</span>;
+  const Glyph = icons[name];
+  return <Glyph className={`icon ${className}`} size="1em" aria-hidden="true" />;
 }
 
 export function Button({

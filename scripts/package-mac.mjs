@@ -57,7 +57,7 @@ async function notices() {
     ['React', 'react/LICENSE'],
     ['React DOM', 'react-dom/LICENSE'],
     ['DM Sans', '@fontsource-variable/dm-sans/LICENSE'],
-    ['Phosphor Icons', '@phosphor-icons/web/LICENSE'],
+    ['Lucide', 'lucide-react/LICENSE'],
     ['xmldom', '@xmldom/xmldom/LICENSE'],
     ['bplist-parser', 'bplist-parser/README.md'],
   ];

@@ -47,6 +47,7 @@ const copies = [
   ['node_modules/@fontsource-variable/dm-sans/LICENSE', 'assets/DM-Sans-LICENSE.txt'],
   ['node_modules/@phosphor-icons/web/src/regular/Phosphor.woff2', 'assets/phosphor.woff2'],
   ['node_modules/@phosphor-icons/web/LICENSE', 'assets/Phosphor-Icons-LICENSE.txt'],
+  ['node_modules/lucide-react/LICENSE', 'assets/Lucide-LICENSE.txt'],
   ['LICENSE', 'LICENSE.txt'],
 ];
 await Promise.all([
