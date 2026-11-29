@@ -52,15 +52,24 @@ test('Mac desktop scans real files, respects a keeper, uses Finder Trash and can
     window.setDefaultTimeout(20_000);
     await window.getByRole('heading', { name: 'Storage overview' }).waitFor();
     assert.equal(await window.evaluate(() => typeof window.require), 'undefined');
-    assert.deepEqual(await window.evaluate(() => {
-      const emptyBar = document.elementFromPoint(innerWidth - 28, 24);
+    await window.waitForFunction(() => navigator.windowControlsOverlay?.visible);
+    const titleBar = await window.evaluate(() => {
+      const area = navigator.windowControlsOverlay.getTitlebarAreaRect();
+      const centerY = area.y + area.height / 2;
+      const emptyBar = document.elementFromPoint(innerWidth - 28, centerY);
       const toggle = document.querySelector('.sidebar-toggle');
-      return [
-        emptyBar?.className,
-        getComputedStyle(emptyBar).getPropertyValue('-webkit-app-region'),
-        getComputedStyle(toggle).getPropertyValue('-webkit-app-region'),
-      ];
-    }), ['window-bar', 'drag', 'no-drag']);
+      const toggleBox = toggle.getBoundingClientRect();
+      return {
+        freeArea: area.left,
+        gap: toggleBox.left - area.left,
+        verticalOffset: toggleBox.top + toggleBox.height / 2 - centerY,
+        barDrag: getComputedStyle(emptyBar).getPropertyValue('-webkit-app-region'),
+        toggleDrag: getComputedStyle(toggle).getPropertyValue('-webkit-app-region'),
+      };
+    });
+    assert.ok(titleBar.freeArea > 0 && titleBar.gap >= 0, 'The toggle leaves room for the macOS controls');
+    assert.ok(Math.abs(titleBar.verticalOffset) <= 1, 'The toggle is centered on the macOS title bar');
+    assert.deepEqual([titleBar.barDrag, titleBar.toggleDrag], ['drag', 'no-drag']);
     await window.getByRole('button', { name: 'Collapse sidebar' }).click();
     assert.equal(await window.getByRole('button', { name: 'Expand sidebar' }).getAttribute('aria-expanded'), 'false');
     assert.ok((await window.locator('.sidebar').boundingBox()).width < 80);

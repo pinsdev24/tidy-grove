@@ -257,7 +257,12 @@ export function App({ api, demo }: { api: GroveApi; demo: DemoApi | null }) {
     <div className="window-bar">
       <button type="button" className="sidebar-toggle icon-button" aria-controls="grove-sidebar"
         aria-expanded={!collapsed} aria-label={sidebarAction} title={sidebarAction} onClick={toggleSidebar}>
-        <Icon name="sidebar" />
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+          {!collapsed && <path d="M5 5.5h2.5v9H5A1.5 1.5 0 0 1 3.5 13V7A1.5 1.5 0 0 1 5 5.5Z"
+            fill="currentColor" opacity=".24" />}
+          <rect x="2.75" y="4.75" width="14.5" height="10.5" rx="2.25" stroke="currentColor" strokeWidth="1.5" />
+          <path d="M7.5 5.5v9" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+        </svg>
       </button>
     </div>
     <aside className="sidebar" id="grove-sidebar" aria-label="Tidy Grove">

@@ -110,7 +110,7 @@ function createWindow(): void {
   const opened = new BrowserWindow({
     title: 'Tidy Grove',
     titleBarStyle: 'hidden',
-    trafficLightPosition: { x: 21, y: 19 },
+    titleBarOverlay: { height: 48 },
     width: 1280,
     height: 900,
     minWidth: 760,

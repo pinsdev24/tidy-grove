@@ -71,20 +71,26 @@ button:disabled { cursor: default; }
 }
 
 /* Window chrome and tool navigation */
+.shell--desktop {
+  grid-template-rows: max(48px, env(titlebar-area-height, 0px)) minmax(0, 1fr);
+}
 .window-bar {
   grid-column: 1 / -1;
   display: flex;
   align-items: center;
   padding-inline: 15px;
   background: var(--canvas);
-  border-bottom: 1px solid var(--border);
+  box-shadow: inset 0 -1px 0 var(--border);
   user-select: none;
 }
 .shell--desktop .window-bar {
-  padding-inline-start: 91px;
+  padding-inline-start: max(15px, env(titlebar-area-x, 0px));
   -webkit-app-region: drag;
 }
 .window-bar .sidebar-toggle {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
   -webkit-app-region: no-drag;
 }
 

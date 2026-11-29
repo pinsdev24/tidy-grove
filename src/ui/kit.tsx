@@ -7,7 +7,6 @@ const glyphs = {
   copies: '\ue1cc',
   stack: '\ue466',
   clock: '\ue1a0',
-  sidebar: '\uec24',
   down: '\ue136',
   apps: '\ue5da',
   arrow: '\ue092',
