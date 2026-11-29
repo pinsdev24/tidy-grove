@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import {
-  link, mkdir, mkdtemp, readFile, realpath, rename, rm, symlink, truncate, utimes, writeFile,
+  chmod, link, lstat, mkdir, mkdtemp, readFile, realpath, rename, rm, symlink, truncate, utimes, writeFile,
 } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative } from 'node:path';
@@ -148,6 +148,7 @@ test('lists third-party app bundles and associates only exact, unshared Library 
   assert.deepEqual(editor?.related.map(({ location }) => location), [
     '~/Library/Caches/com.example.editor',
     '~/Library/Preferences/com.example.editor.plist',
+    '~/Library/Application Support/com.example.editor',
   ]);
   assert.equal(apps?.items.find(({ bundle }) => bundle.name === 'Apple Utility')?.related.length, 0);
 
@@ -231,4 +232,181 @@ test('keeps failed items reviewable and removes moved items from every view', as
   assert.deepEqual(partial.report.apps?.items[0].related.map(({ kind }) => kind), ['preference']);
   assert.deepEqual(moves, [cache]);
   assert.equal(await readFile(preference, 'utf8'), 'fixture data');
+});
+
+test('maps the startup volume, counts hard links once and only offers eligible personal files for cleanup', async (t) => {
+  const { root, home, options, service, moves } = await fixture(t);
+  options.volumes = [{ path: root, logicalRoot: root, name: 'Startup data' }];
+  const personal = await put(join(home, 'Documents/Client 2.0/Archive.pkg'));
+  const system = await put(join(root, 'System/Protected/System.pkg'), Buffer.alloc(64 * 1024, 17));
+  await link(system, join(root, 'System/Protected/Second link'));
+  await symlink(home, join(root, 'System/Back to home'));
+  const hidden = await put(join(home, '.hidden/Hidden.dmg'));
+  const bundleFile = await put(join(home, 'Pictures/Garden.photoslibrary/Contents/File.dmg'));
+  const old = new Date(Date.now() - 60 * 86_400_000);
+  for (const path of [personal, system, hidden, bundleFile]) await utimes(path, old, old);
+  const result = await service.scan('full');
+  assert.equal(result.largeFolder, '~/');
+  assert.deepEqual(result.large!.items.map((i) => i.location), ['~/Documents/Client 2.0/Archive.pkg']);
+  assert.equal(result.large!.items[0].kind, 'installer');
+  const mapped = result.disk!;
+  const systemNode = mapped.roots[0].children.find((n) => n.name === 'System')!;
+  const measured = await Promise.all([system, dirname(system), dirname(dirname(system))].map((p) => lstat(p, { bigint: true })));
+  assert.equal(systemNode.bytes, measured.reduce((n, s) => n + Number(s.blocks * 512n), 0));
+  assert.ok(mapped.entries >= 10 && mapped.roots[0].bytes >= systemNode.bytes);
+  await assert.rejects(() => service.trash([systemNode.location]), /scan results/);
+  assert.deepEqual(moves, []);
+});
+
+test('reports actual permission errors and can rescan after access is restored', async (t) => {
+  if (process.getuid?.() === 0) return t.skip('Requires an unprivileged process');
+  const { root, options, service } = await fixture(t);
+  options.volumes = [{ path: root, logicalRoot: root, name: 'Startup data' }];
+  const directory = join(root, 'Protected');
+  await put(join(directory, 'data'));
+  await chmod(directory, 0);
+  try {
+    const { disk } = await service.scan('full');
+    assert.ok(disk!.skipped > 0);
+    assert.deepEqual(disk!.denied, [directory]);
+  } finally { await chmod(directory, 0o700); }
+  assert.equal((await service.scan('full')).disk?.skipped, 0);
+});
+
+test('publishes progress, cancels atomically and accepts another scan', async (t) => {
+  const { root, home, options, service } = await fixture(t);
+  options.volumes = [{ path: root, logicalRoot: root, name: 'Volume' }];
+  await put(join(home, 'Library/Caches/one'));
+  const old = await service.scan('junk');
+  const work = service.scan('full');
+  assert.equal((await service.progress())?.phase, 'Mapping startup volumes');
+  await service.cancelScan();
+  await assert.rejects(work, /scan stopped/i);
+  assert.equal(await service.progress(), null);
+  assert.deepEqual(await service.report(), old);
+  assert.ok((await service.scan('full')).disk);
+  await assert.rejects(() => service.scan('unsupported' as 'all'), /choose a scan/i);
+});
+
+test('compares complete contents, protects a keeper and excludes packages, sparse files and hard links', async (t) => {
+  const { home, service, moves } = await fixture(t);
+  const downloads = join(home, 'Downloads');
+  const data = Buffer.alloc(1_100_000, 0x47);
+  const first = await put(join(downloads, 'Original.bin'), data);
+  const copy = await put(join(downloads, 'Copies/Second.bin'), data);
+  const different = Buffer.from(data);
+  different[500_000] = 0x30;
+  await put(join(downloads, 'Different middle.bin'), different);
+  await put(join(downloads, 'Photo.photoslibrary/Package copy.bin'), data);
+  await put(join(downloads, '.hidden/Hidden copy.bin'), data);
+  const hard = await put(join(downloads, 'Linked.bin'), data);
+  await link(hard, join(downloads, 'Another link.bin'));
+  const sparse = await put(join(downloads, 'Sparse.bin'), '');
+  await truncate(sparse, data.length);
+  await symlink(first, join(downloads, 'shortcut'));
+  const old = new Date(Date.now() - 86_400_000);
+  await utimes(first, old, old);
+  const { duplicates } = await service.scan('duplicates');
+  assert.equal(duplicates!.items.length, 1);
+  const group = duplicates!.items[0];
+  assert.equal(group.keeper.name, 'Original.bin');
+  assert.deepEqual(group.copies.map((c) => c.name), ['Second.bin']);
+  await assert.rejects(() => service.trash([group.keeper.id]), /scan results/);
+  const swapped = (await service.chooseKeeper(group.copies[0].id)).duplicates!.items[0];
+  assert.equal(swapped.keeper.name, 'Second.bin');
+  await assert.rejects(() => service.trash([swapped.keeper.id]), /scan results/);
+  const outcome = await service.trash(swapped.copies.map((f) => f.id));
+  assert.deepEqual(outcome.outcomes.map((o) => o.status), ['moved']);
+  assert.equal(outcome.report.duplicates?.items.length, 0);
+  assert.deepEqual(moves, [first]);
+  assert.deepEqual(await readFile(copy), data);
+});
+
+test('rejects cross-tool keeper selections and revalidates the kept copy after confirmation', async (t) => {
+  const { home, service, options, moves } = await fixture(t);
+  const data = Buffer.alloc(1_025_000, 89);
+  const keeper = await put(join(home, 'Downloads/Keep.pkg'), data);
+  const extra = await put(join(home, 'Downloads/Extra.pkg'), data);
+  for (const [path, age] of [[keeper, 50], [extra, 40]] as const) {
+    const old = new Date(Date.now() - age * 86_400_000);
+    await utimes(path, old, old);
+  }
+  const item = (await service.scan('large')).large!.items.find((i) => i.name === 'Keep.pkg')!;
+  const group = (await service.scan('duplicates')).duplicates!.items[0];
+  await assert.rejects(() => service.trash([item.id, group.copies[0].id]), /keep one/i);
+  options.confirm = async () => { await writeFile(keeper, 'Different content'); return true; };
+  const r = await service.trash([group.copies[0].id]);
+  assert.equal(r.outcomes[0].status, 'changed');
+  assert.equal(r.report.duplicates?.items.length, 0);
+  assert.deepEqual(moves, []);
+  assert.deepEqual(await readFile(extra), data);
+});
+
+test('finds old installers, generated Xcode output and only plausible unmatched caches', async (t) => {
+  const { home, systemApps, service } = await fixture(t);
+  const editorId = 'org.example.editor';
+  await put(join(systemApps, 'Editor.app/Contents/Info.plist'), plist(editorId));
+  for (const folder of ['HTTPStorages', 'WebKit', 'Application Support', 'Containers', 'Application Scripts']) {
+    await put(join(home, 'Library', folder, editorId, 'data'));
+  }
+  await put(join(home, 'Library/Group Containers', editorId, 'keep'));
+  for (const name of ['org.removed.old', 'org.example.editor.helper', 'com.apple.system', 'org.tidygrove.app']) {
+    await put(join(home, 'Library/Caches', name, 'data'));
+  }
+  await put(join(home, 'Library/Developer/Xcode/DerivedData/Studio-a/Build/Products/app'));
+  await put(join(home, 'Library/Developer/Xcode/Archives/Studio.xcarchive/Keep'));
+  const oldFile = await put(join(home, 'Downloads/Old.dmg'));
+  const old = new Date(Date.now() - 50 * 86_400_000);
+  await utimes(oldFile, old, old);
+  await put(join(home, 'Downloads/New.dmg'));
+  const result = await service.scan('all');
+  assert.deepEqual(result.large!.items.map((i) => i.name), ['Old.dmg']);
+  assert.deepEqual(result.junk!.items.filter((i) => i.kind === 'build').map((i) => i.name), ['Build']);
+  assert.deepEqual(result.leftovers.map((i) => i.name), ['org.removed.old']);
+  assert.deepEqual(result.apps!.items[0].related.map((i) => i.kind), ['web', 'web', 'support', 'container', 'script']);
+});
+
+test('leaves the app bundle available when removing a selected related file fails', async (t) => {
+  const { home, systemApps, service, fail, moves } = await fixture(t);
+  const app = join(systemApps, 'Studio.app');
+  await put(join(app, 'Contents/Info.plist'), plist('net.studio.editor'));
+  const data = await put(join(home, 'Library/Application Support/net.studio.editor'));
+  const { bundle, related } = (await service.scan('apps')).apps!.items[0];
+  fail.add(data);
+  const picked = [bundle.id, related[0].id];
+  const partial = await service.trash(picked);
+  assert.deepEqual(partial.outcomes.map((o) => o.status), ['failed', 'failed']);
+  assert.equal(partial.report.apps!.items.length, 1);
+  fail.clear();
+  await service.trash(picked);
+  assert.deepEqual(moves, [data, app]);
+});
+
+test('maps an alternate data-volume path to the actual home file and preserves the quick-scan folder', async (t) => {
+  const { root, home, options, service, moves } = await fixture(t);
+  const data = join(root, 'Data volume');
+  const physical = await put(join(data, 'home/Desktop/Old.pkg'));
+  await mkdir(join(home, 'Desktop'), { recursive: true });
+  const logical = join(home, 'Desktop/Old.pkg');
+  await link(physical, logical);
+  const old = new Date(Date.now() - 45 * 86_400_000);
+  await utimes(logical, old, old);
+  options.volumes = [{ path: data, logicalRoot: root, name: 'Startup data' }];
+  const full = await service.scan('full');
+  assert.deepEqual(full.large!.items.map((f) => f.location), ['~/Desktop/Old.pkg']);
+  await service.trash([full.large!.items[0].id]);
+  assert.deepEqual(moves, [logical]);
+  assert.equal((await service.scan('all')).largeFolder, '~/Downloads');
+});
+
+test('does not trash a cache through a second tool while its known owner is running', async (t) => {
+  const { home, systemApps, options, service, moves } = await fixture(t);
+  const owner = join(systemApps, 'Artist.app');
+  await put(join(owner, 'Contents/Info.plist'), plist('io.grove.artist'));
+  await put(join(home, 'Library/Caches/io.grove.artist/data'));
+  const report = await service.scan('all');
+  options.runningExecutables = async () => [join(owner, 'Contents/MacOS/Artist')];
+  const result = await service.trash([report.junk!.items[0].id]);
+  assert.equal(result.outcomes[0].status, 'running');
+  assert.deepEqual(moves, []);
 });

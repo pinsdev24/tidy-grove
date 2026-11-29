@@ -2,6 +2,13 @@ import { useEffect, useRef, type ComponentProps, type ReactNode } from 'react';
 import type { CleanupItem, ItemKind } from '../model.ts';
 
 const glyphs = {
+  map: '\ue15a',
+  scan: '\uebb6',
+  copies: '\ue1cc',
+  stack: '\ue466',
+  clock: '\ue1a0',
+  tree: '\ue6dc',
+  down: '\ue136',
   apps: '\ue5da',
   arrow: '\ue092',
   back: '\ue058',
@@ -115,6 +122,13 @@ export function quantity(count: number, singular: string, plural = singular + 's
 }
 
 export const itemTypes: Record<ItemKind, { icon: IconName; label: string; tone: string }> = {
+  build: { icon: 'stack', label: 'Xcode build', tone: 'green' },
+  installer: { icon: 'drive', label: 'Old installer', tone: 'sand' },
+  copy: { icon: 'copies', label: 'Exact copy', tone: 'violet' },
+  support: { icon: 'folder', label: 'App data', tone: 'sand' },
+  container: { icon: 'folder', label: 'Container data', tone: 'sand' },
+  script: { icon: 'file', label: 'App scripts', tone: 'sand' },
+  web: { icon: 'files', label: 'Web storage', tone: 'neutral' },
   cache: { icon: 'broom', label: 'App cache', tone: 'green' },
   log: { icon: 'log', label: 'Log', tone: 'neutral' },
   large: { icon: 'file', label: 'File', tone: 'violet' },

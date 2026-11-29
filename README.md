@@ -6,49 +6,59 @@ Tidy Grove is a free, open-source Mac cleaner. It scans your Mac locally and giv
 
 ![Tidy Grove overview with sample data](docs/overview.png)
 
-## What you can clean
+## What you can do
 
-| Tool | What it finds |
+| Tool | What it does |
 | --- | --- |
-| **Junk files** | User app caches and user log files at least 30 days old. |
-| **Large files** | Regular files using at least 100 MB on disk. The scan starts in Downloads. You can choose another personal folder. |
-| **App uninstaller** | App bundles in the system-wide and personal Applications folders. Supported related files are exact bundle-ID matches in user caches, logs, preferences, and saved application state. Each entry is selectable on its own. |
+| **Full disk scan** | Measures the readable system and data volumes of the startup disk. Drill into the largest folders, see denied locations and review eligible files in your own home folder. The map is read-only. |
+| **Quick scan** | Measures user caches, old logs, Xcode builds, installed apps and large files in Downloads or your chosen personal folder. |
+| **Junk cleanup** | Reviews caches, recognized log and diagnostic files at least 30 days old, and generated Build directories inside Xcode DerivedData. |
+| **Large files** | Finds personal files using at least 100 MB on disk and downloaded disk images or installer packages at least 30 days old. Results are ranked by size. |
+| **Duplicates** | Compares regular files of at least 1 MB in a chosen personal folder. Size and sample checks narrow the search before full SHA-256 verification. Choose which copy to keep. |
+| **App uninstaller** | Sorts apps by footprint, shows their version and last use when Spotlight has it, and can filter for apps unused for 90 days. Review exact bundle-ID matches across nine user Library folders. Possible unmatched caches have their own review list. |
 
-The overview shows available space on your home volume. Scan sizes estimate allocated disk space. Shared blocks, hard links, and filesystem snapshots can affect how much space you recover. Items remain recoverable in Finder’s Trash until it is emptied.
+Scans run locally. Progress shows the phase, entry count and current location. Stopping a scan keeps the previous completed report. Duplicate hashing runs only from the Duplicates tool. The full disk scan uses file metadata to build its map, and reads app property lists to identify installed apps.
 
-### How it handles your files
+### Disk access and coverage
 
-The app uses standard macOS permissions. It limits scans to the listed locations and skips symbolic links and mounted folders. The large-file scan also skips hidden entries, package-like folders, and the top-level Library and Applications directories. App review lists related files for bundle IDs with a single installed copy.
+Run a full scan with your current permissions. Choose **Storage map → Scan coverage** to see read errors and examples of denied paths. For broader coverage, **Disk access → Open Full Disk Access** opens macOS System Settings. Choose the folders or app access appropriate for your Mac. Quit Tidy Grove, reopen it and scan again after changing permissions. A locally packaged Tidy Grove.app gives you a dedicated app to select. [Apple’s disk access guide](https://support.apple.com/en-us/149699)
 
-Every cleanup opens a macOS confirmation. The app verifies the selected paths and file identities again before requesting a move to Trash. If an item changed, you can rescan to review it. Permission failures are shown alongside the outcome for each selected item.
+The map skips symlinks, other mounted devices, mount gateways and backup trees. It measures allocated blocks, counts hard links once, and summarizes the largest folders near the top of the tree. APFS snapshots and shared blocks can make these totals differ from macOS Storage. Large-file and duplicate review skip hidden entries, app and document packages, and the top-level Library and Applications folders.
 
-The desktop app ships with its interface, fonts, and artwork on disk. Scans run in the Electron main process, and the sandboxed interface can request cleanup only for items returned by the current scan. Scan results are held in memory for the session.
+### Reviewing a cleanup
+
+Select individual items and confirm the move in a native macOS dialog. Tidy Grove checks file identities again and moves selected items to Finder’s Trash. Files in Trash still occupy space until you decide to empty it. Scan snapshots stay in memory for the session.
+
+App review checks caches, logs, preferences, saved state, HTTP storage, WebKit data, app support, containers and application scripts. Support data and containers can hold documents and accounts. Select those rows individually. Related files require an exact identifier and a single known installation in the scanned Applications folders. Group containers stay outside this lookup. Possible unmatched caches may belong to helpers or apps installed elsewhere.
+
+The interface uses a sandboxed Electron renderer and a restricted preload bridge. The desktop renderer works offline. Only current cleanup candidates receive IDs accepted by the Trash operation. The storage map never issues cleanup IDs for arbitrary system files.
 
 ## Run on a Mac
 
-Tidy Grove requires **macOS 13 Ventura or later**. For a notarized release, download the `arm64` ZIP for Apple Silicon or the `x64` ZIP for Intel. Extract it and move **Tidy Grove.app** into Applications.
+Tidy Grove targets **macOS 13 Ventura or later** on Apple Silicon and Intel. The product page lists the downloads available for the current version. The original v0.1.0 ZIPs are ad-hoc signed and can trigger Gatekeeper. Use the current source for the full disk scan and new cleanup tools.
 
 ### Build from source
 
-The **v0.1.0** ZIPs are ad-hoc signed. If Gatekeeper shows “Apple could not verify Tidy Grove,” click **Done** and build the app on your Mac. Install Node.js 22.12 or later, then run these commands in Terminal. [Node.js downloads](https://nodejs.org/)
+Install Node.js 22.12 or later. For an existing clone, run these commands **inside the tidy-grove folder**. [Node.js downloads](https://nodejs.org/)
 
 ```sh
-git clone https://github.com/pinsdev24/tidy-grove.git
-cd tidy-grove
+git pull --ff-only
 npm ci
 npm start
 ```
 
-To build a local ZIP, run `npm run package:mac -- arm64` on Apple Silicon or `npm run package:mac -- x64` on Intel. Artifacts go to `dist/releases`.
+For a new checkout, run `git clone https://github.com/pinsdev24/tidy-grove.git`, then `cd tidy-grove`, `npm ci` and `npm start`.
 
-On GitHub, the latest release offers separate Apple Silicon and Intel ZIPs and a `SHA256SUMS` file.
+To create a local Tidy Grove.app, run `npm run package:mac -- arm64` on Apple Silicon or `npm run package:mac -- x64` on Intel. Extract the ZIP in `dist/releases` and move the app to Applications. Public distribution uses the notarized release workflow below.
 
 ## Develop
 
-- `npm run dev` serves a browser preview at `http://localhost:4173` with sample data.
-- `npm test` exercises the scanner and cleanup flow in temporary fixture folders with a mock Trash.
-- `npm run build` checks TypeScript and builds the desktop renderer, preload, and main process.
-- `npm run build:site` builds the product page and interactive sample-data demo in `dist/site`. GitHub Actions sets `GITHUB_REPOSITORY` so the page links to the correct repository and release assets.
+- `npm run dev` serves an interactive browser preview at `http://localhost:4173` with sample data.
+- `npm test` exercises full disk traversal, permissions, duplicate verification and keeper protection, app ownership, cancellation, file identity checks and partial cleanup failures using temporary fixtures.
+- `npm run build` checks TypeScript and builds the desktop renderer, preload and main process.
+- `npm run build:site` builds the public page and interactive demo. `npm run test:preview` exercises that build in Chrome.
+- On macOS, `npm run test:mac` exercises the built Electron app, including a real Trash operation on a temporary test file and cancellation of a live startup-volume scan.
+- `npm run bench:scan` times a metadata scan over a freshly created fixture of 12,000 files and 122 directories. It prints the platform, count and elapsed time. Real disk times depend on the Mac, folder structure and permissions.
 
 ## Publish
 

@@ -133,9 +133,9 @@ try {
     electronZipDir: localZips,
     extendInfo: {
       LSMinimumSystemVersion: '13.0.0',
-      NSDownloadsFolderUsageDescription: 'Tidy Grove scans Downloads for large files you can review.',
-      NSDesktopFolderUsageDescription: 'Tidy Grove scans your Desktop when it is in the folder you choose.',
-      NSDocumentsFolderUsageDescription: 'Tidy Grove scans Documents when it is in the folder you choose.',
+      NSDownloadsFolderUsageDescription: 'Tidy Grove measures Downloads during disk scans and compares files when you choose duplicate review.',
+      NSDesktopFolderUsageDescription: 'Tidy Grove measures Desktop files during a full disk scan or when you choose this folder.',
+      NSDocumentsFolderUsageDescription: 'Tidy Grove measures Documents during a full disk scan or when you choose this folder.',
     },
   });
 

@@ -37,3 +37,10 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: npm run build:site
+      - run: npm run bench:scan
+      - name: Exercise the production browser demo
+        if: runner.os == 'Linux'
+        run: npm run test:preview
+      - name: Exercise the desktop app and native Trash
+        if: runner.os == 'macOS'
+        run: npm run test:mac

@@ -3,7 +3,8 @@ import { basename, dirname, join, isAbsolute } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
 import { app, BrowserWindow, dialog, ipcMain, Menu, net, protocol, session, shell } from 'electron';
-import type { CleanupItem, ScanScope } from '../model.ts';
+import type { CleanupItem, FolderTool, ScanScope } from '../model.ts';
+import { startupVolumes } from './disk.ts';
 import { CleanupService } from './service.ts';
 
 const GROVE_URL = 'grove://app/';
@@ -58,6 +59,8 @@ async function confirm(items: CleanupItem[]): Promise<boolean> {
   if (!window) return false;
   const shown = items.slice(0, 7).map((item) => '• ' + item.location);
   if (items.length > shown.length) shown.push('… and ' + (items.length - shown.length) + ' more');
+  const includesData = items.some(({ kind }) => ['support', 'container', 'script', 'web'].includes(kind));
+  if (includesData) shown.push('Selected app data can include documents, accounts, and settings.');
   const result = await dialog.showMessageBox(window, {
     type: 'warning',
     message: items.length === 1 ? 'Move this item to the Trash?' : 'Move ' + items.length + ' items to the Trash?',
@@ -92,7 +95,12 @@ function registerHandlers(service: CleanupService): void {
 
   fromWindow('grove:report', () => service.report());
   fromWindow('grove:scan', (scope: ScanScope) => service.scan(scope));
-  fromWindow('grove:choose-folder', () => service.chooseFolder());
+  fromWindow('grove:keeper', (id: string) => service.chooseKeeper(id));
+  fromWindow('grove:progress', () => service.progress());
+  fromWindow('grove:cancel', () => service.cancelScan());
+  fromWindow('grove:disk-settings', () => service.openDiskSettings());
+  fromWindow('grove:app-icon', (id: string) => service.appIcon(id));
+  fromWindow('grove:choose-folder', (tool?: FolderTool) => service.chooseFolder(tool));
   fromWindow('grove:reveal', (id: string) => service.reveal(id));
   fromWindow('grove:trash', (ids: string[]) => service.trash(ids));
 }
@@ -144,6 +152,19 @@ async function start(): Promise<void> {
   const service = await CleanupService.create({
     home: app.getPath('home'),
     systemApps: '/Applications',
+    volumes: startupVolumes,
+    openDiskSettings: () => shell.openExternal('x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles'),
+    fileIcon: async (path) => {
+      try { return (await app.getFileIcon(path, { size: 'small' })).toDataURL(); }
+      catch { return null; }
+    },
+    lastUsed: async (path) => {
+      try {
+        const { stdout } = await exec('/usr/bin/mdls', ['-raw', '-name', 'kMDItemLastUsedDate', path], { timeout: 1500 });
+        const date = Date.parse(stdout.trim().replace(/ (\d\d:\d\d:\d\d) ([+-]\d\d)(\d\d)$/, 'T$1$2:$3'));
+        return Number.isFinite(date) ? date : null;
+      } catch { return null; }
+    },
     ownApp: basename(exeBundle).endsWith('.app') ? exeBundle : null,
     chooseFolder,
     confirm,

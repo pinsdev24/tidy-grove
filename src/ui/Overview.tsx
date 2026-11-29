@@ -1,119 +1,91 @@
-import type { Report, ScanSection } from '../model.ts';
-import heroArtwork from './assets/grove-glass.webp';
+import type { Report } from '../model.ts';
+import canopy from '../../site/assets/grove-canopy.webp';
 import { Button, Icon, PageHeader, quantity, sizeLabel, totalBytes, type IconName } from './kit.tsx';
 
-export type DetailView = 'junk' | 'large' | 'apps';
-export type View = 'overview' | DetailView;
+export type DetailView = 'junk' | 'large' | 'duplicates' | 'apps';
+export type View = 'overview' | 'disk' | DetailView;
 
 export const tools: { view: DetailView; title: string; icon: IconName; tone: string }[] = [
-  { view: 'junk', title: 'Junk files', icon: 'broom', tone: 'green' },
+  { view: 'junk', title: 'Junk cleanup', icon: 'broom', tone: 'green' },
   { view: 'large', title: 'Large files', icon: 'files', tone: 'violet' },
+  { view: 'duplicates', title: 'Duplicates', icon: 'copies', tone: 'blue' },
   { view: 'apps', title: 'App uninstaller', icon: 'apps', tone: 'sand' },
 ];
 
-function scanTime(report: Report): string | null {
-  const sections = [report.junk, report.large, report.apps];
-  const latest = Math.max(...sections.map((section) => section?.scannedAt ?? 0));
-  if (!latest) return null;
-  const date = new Date(latest);
-  if (Date.now() - latest < 60_000) return 'Scanned just now';
-  const today = new Date().toDateString() === date.toDateString();
-  const format: Intl.DateTimeFormatOptions = today
-    ? { hour: 'numeric', minute: '2-digit' }
-    : { month: 'short', day: 'numeric' };
-  return 'Last scan ' + new Intl.DateTimeFormat(undefined, format).format(date);
-}
-
-function countItems(section: ScanSection<unknown> | null, unit: string): string | null {
-  if (!section) return null;
-  return quantity(section.items.length, unit) + ' found';
-}
-
-function DiskStorage({ storage }: { storage: Report['storage'] }) {
+export function Capacity({ storage }: { storage: Report['storage'] }) {
   const used = storage ? storage.totalBytes - storage.availableBytes : 0;
-  return <section className="storage-card card" aria-labelledby="storage-heading">
-    <div className="storage-top">
-      <div className="storage-title">
-        <span className="icon-tile tone-neutral"><Icon name="drive" /></span>
-        <div>
-          <h2 id="storage-heading">Disk storage</h2>
-          <p>Home volume</p>
-        </div>
-      </div>
-      {storage && <div className="storage-available">
-        <strong>{sizeLabel(storage.availableBytes)}</strong><span>available</span>
-      </div>}
-    </div>
+  const percent = storage ? Math.round(100 * used / storage.totalBytes) : 0;
+  return <section className="capacity card" aria-label="Startup disk capacity">
+    <h2><Icon name="drive" /> Startup disk</h2>
     {storage ? <>
-      <progress className="storage-track" aria-label="Used disk space" value={used} max={storage.totalBytes} />
-      <div className="storage-legend">
-        <span><span className="storage-dot used-dot" />{sizeLabel(used)} used</span>
-        <span>{sizeLabel(storage.totalBytes)} capacity</span>
+      <div className="gauge" role="img" aria-label={percent + '% of disk space used'}>
+        <svg viewBox="0 0 108 108" aria-hidden="true">
+          <circle className="gauge-track" cx="54" cy="54" r="44" />
+          <circle className="gauge-value" cx="54" cy="54" r="44" pathLength="100"
+            strokeDasharray={`${percent} 100`} transform="rotate(-90 54 54)" />
+        </svg>
+        <div><strong>{percent}<small>%</small></strong><span>used</span></div>
       </div>
-    </> : <p className="muted">Storage information is unavailable. Scan again to refresh it.</p>}
+      <div className="capacity-rows">
+        <div><span><i className="used-dot" />Used</span><strong>{sizeLabel(used)}</strong></div>
+        <div><span><i className="free-dot" />Available</span><strong>{sizeLabel(storage.availableBytes)}</strong></div>
+      </div>
+    </> : <p className="muted">Volume capacity is unavailable.</p>}
   </section>;
 }
 
-export function Overview({
-  report, demo, scanning, busy, onScan, onNavigate,
-}: {
-  report: Report;
-  demo: boolean;
-  scanning: boolean;
-  busy: boolean;
-  onScan: () => void;
-  onNavigate: (view: View) => void;
+export function Overview({ report, demo, busy, onScan, onNavigate }: {
+  report: Report; demo: boolean; busy: boolean; onScan: (full: boolean) => void; onNavigate: (view: View) => void;
 }) {
-  const lastScan = scanTime(report);
-  const details = {
-    junk: {
-      value: report.junk ? sizeLabel(totalBytes(report.junk.items)) : null,
-      description: countItems(report.junk, 'item') ?? 'User caches and old logs',
-    },
-    large: {
-      value: report.large ? sizeLabel(totalBytes(report.large.items)) : null,
-      description: countItems(report.large, 'file') ?? 'Files at least 100 MB on disk',
-    },
-    apps: {
-      value: report.apps ? quantity(report.apps.items.length, 'app') : null,
-      description: report.apps
-        ? sizeLabel(totalBytes(report.apps.items.map(({ bundle }) => bundle))) + ' in app bundles'
-        : 'Installed apps and related files',
-    },
+  const { junk, large, apps, duplicates, disk } = report;
+  const values = {
+    junk: junk && sizeLabel(totalBytes(junk.items)),
+    large: large && sizeLabel(totalBytes(large.items)),
+    duplicates: duplicates && sizeLabel(duplicates.items.reduce((sum, g) => sum + totalBytes(g.copies), 0)),
+    apps: apps && quantity(apps.items.length, 'app'),
   };
-
+  const detail = {
+    junk: junk ? quantity(junk.items.length, 'item') + ' to review' : 'Caches, old logs and Xcode builds',
+    large: large ? quantity(large.items.length, 'file') + ' to review' : 'Large files and old installers',
+    duplicates: duplicates ? quantity(duplicates.items.length, 'matching group') : 'Find byte-for-byte matches',
+    apps: apps ? sizeLabel(totalBytes(apps.items.map((a) => a.bundle))) + ' in bundles' : 'Apps, support files and leftovers',
+  };
   return <>
-    <PageHeader title="Overview" action={demo && <span className="preview-label"><span /> Preview data</span>} />
-    <section className="hero" aria-labelledby="hero-heading">
-      <img src={heroArtwork} className="hero-artwork" alt="" draggable={false} />
-      <div className="hero-content">
-        <h2 id="hero-heading">Make room on<br />your Mac.</h2>
-        <p>See where your storage goes and move unwanted files to the Trash.</p>
-        <Button variant="hero" icon={scanning ? 'spinner' : 'search'} disabled={busy} onClick={onScan}>
-          {scanning ? 'Scanning…' : 'Scan Mac'}
-        </Button>
-      </div>
-    </section>
-
-    <DiskStorage storage={report.storage} />
-
-    <section className="cleanup" aria-labelledby="cleanup-heading">
-      <div className="section-heading">
-        <h2 id="cleanup-heading">Essential cleanup</h2>
-        {lastScan && <span>{lastScan}</span>}
-      </div>
+    <PageHeader title="Storage overview" description="Your startup disk and the files worth a closer look."
+      action={<span className="device-status"><i />{demo ? 'Demo Mac' : 'This Mac'}</span>} />
+    <div className="overview-top">
+      <section className="scan-card" aria-label="Full disk scan">
+        <img src={canopy} alt="" draggable={false} />
+        <div className="scan-card-content">
+          <span className="hero-scan-icon"><Icon name="scan" /></span>
+          <h2>Full disk scan</h2>
+          <p>Map your startup disk and find cleanup opportunities across your Mac.</p>
+          <div className="scan-actions">
+            <Button variant="hero" icon="scan" disabled={busy} onClick={() => onScan(true)}>Scan my Mac</Button>
+            <button className="quick-scan" disabled={busy} onClick={() => onScan(false)}>Quick scan <Icon name="arrow" /></button>
+          </div>
+        </div>
+      </section>
+      <Capacity storage={report.storage} />
+    </div>
+    <section className="tool-section" aria-labelledby="tool-heading">
+      <div className="section-heading"><h2 id="tool-heading">Cleanup tools</h2></div>
       <div className="tool-grid">
         {tools.map(({ view, title, icon, tone }) => <button type="button" className="tool-card card" key={view}
           onClick={() => onNavigate(view)} disabled={busy}>
-          <span className="tool-top">
-            <span className={'icon-tile tone-' + tone}><Icon name={icon} /></span>
-            <span className="tool-arrow"><Icon name="arrow" /></span>
-          </span>
-          <span className="tool-title">{title}</span>
-          {details[view].value && <strong className="tool-value">{details[view].value}</strong>}
-          <span className="tool-caption">{details[view].description}</span>
+          <span className="tool-top"><span className={'icon-tile tone-' + tone}><Icon name={icon} /></span>
+            <Icon name="chevron" className="tool-caret" /></span>
+          <strong className="tool-title">{title}</strong>
+          {values[view] && <span className="tool-value">{values[view]}</span>}
+          <span className="tool-caption">{detail[view]}</span>
         </button>)}
       </div>
     </section>
+    <button className="map-shortcut card" disabled={busy} onClick={() => onNavigate('disk')}>
+      <span className="icon-tile tone-green"><Icon name="map" /></span>
+      <span><strong>Storage map</strong><small>{disk ? quantity(disk.entries, 'entry', 'entries') + ' checked in the latest disk scan'
+        : 'Explore measured folders across your startup volumes'}</small></span>
+      <Icon name="arrow" />
+    </button>
   </>;
 }

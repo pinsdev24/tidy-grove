@@ -1,6 +1,7 @@
 import type { BigIntStats } from 'node:fs';
 import { lstat, opendir, realpath, statfs } from 'node:fs/promises';
 import { isAbsolute, join, relative, sep } from 'node:path';
+import type { ScanActivity } from './activity.ts';
 import type { Storage } from '../model.ts';
 
 export interface Boundary {
@@ -16,16 +17,17 @@ export interface Entry {
 }
 
 export interface Budget {
-  remaining: number;
+  activity?: ScanActivity;
+  denied: Set<string>;
   skipped: number;
   limited: boolean;
 }
 
 const MAX_DEPTH = 64;
-const STAT_BATCH_SIZE = 16;
+const STAT_BATCH_SIZE = 32;
 
-export function newBudget(): Budget {
-  return { remaining: 250_000, skipped: 0, limited: false };
+export function newBudget(activity?: ScanActivity): Budget {
+  return { activity, denied: new Set(), skipped: 0, limited: false };
 }
 
 export function isInside(root: string, target: string): boolean {
@@ -35,7 +37,11 @@ export function isInside(root: string, target: string): boolean {
 }
 
 export function recordReadError(error: unknown, budget?: Budget): void {
-  if (budget && (error as NodeJS.ErrnoException)?.code !== 'ENOENT') budget.skipped++;
+  budget?.activity?.check();
+  const { code, path } = (error ?? {}) as NodeJS.ErrnoException;
+  if (!budget || code === 'ENOENT' || code === 'ENOTDIR') return;
+  budget.skipped++;
+  if ((code === 'EPERM' || code === 'EACCES') && path && budget.denied.size < 24) budget.denied.add(path);
 }
 
 async function readStat(path: string, budget?: Budget): Promise<BigIntStats | null> {
@@ -105,6 +111,8 @@ export async function* children(
   include: (name: string) => boolean,
 ): AsyncGenerator<Entry> {
   try {
+    budget.activity?.check();
+    if (budget.activity) budget.activity.progress.location = directory.path;
     const current = await readStat(directory.path, budget);
     if (!current?.isDirectory() || current.ino !== directory.ino || current.dev !== directory.dev
       || await realpath(directory.path) !== directory.path) return;
@@ -112,11 +120,10 @@ export async function* children(
     const dir = await opendir(directory.path);
     const batch: string[] = [];
     for await (const dirent of dir) {
-      if (budget.remaining <= 0) {
-        budget.limited = true;
-        break;
+      if (budget.activity) {
+        budget.activity.check();
+        budget.activity.progress.entries++;
       }
-      budget.remaining--;
       if (!include(dirent.name) || dirent.isSymbolicLink()) continue;
 
       batch.push(dirent.name);
@@ -156,6 +163,10 @@ export function allocatedBytes(stat: BigIntStats): number {
 
 export async function directoryBytes(entry: Entry, budget: Budget): Promise<number> {
   if (!entry.stat.isDirectory()) return allocatedBytes(entry.stat);
+  const key = entry.path;
+  const cached = budget.activity?.measured.get(key);
+  if (cached !== undefined) return cached;
+  const beforeSkipped = budget.skipped;
   let bytes = allocatedBytes(entry.stat);
   const seen = new Set<bigint>();
   const directory = { path: entry.path, dev: entry.stat.dev, ino: entry.stat.ino };
@@ -166,6 +177,7 @@ export async function directoryBytes(entry: Entry, budget: Budget): Promise<numb
     }
     bytes += allocatedBytes(child.stat);
   }
+  if (!budget.limited && budget.skipped === beforeSkipped) budget.activity?.measured.set(key, bytes);
   return bytes;
 }
 

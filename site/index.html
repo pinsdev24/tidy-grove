@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="Tidy Grove is a free, open-source Mac cleaner. Review junk files, find large downloads, and uninstall apps with an on-device cleanup you control.">
+    <meta name="description" content="Tidy Grove is a free, open-source Mac cleaner. Map your startup disk, find duplicate files and uninstall apps with on-device cleanup you control.">
     <meta name="theme-color" content="#152a1e">
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
     <title>Tidy Grove — Free, open-source Mac cleaner</title>
@@ -42,7 +42,7 @@
           <div class="hero-copy">
             <p class="hero-label">Free, open-source Mac cleaner</p>
             <h1 id="hero-title">Free up space<br> on your Mac.</h1>
-            <p class="hero-description">Find junk files, large downloads, and apps you no longer use. Review what you select before moving it to the Trash.</p>
+            <p class="hero-description">Map your startup disk, find duplicate downloads and review what your apps leave behind. Choose exactly what moves to the Trash.</p>
             <div class="hero-actions">
               <a class="button button--lime" href="#download">
                 <span class="icon" aria-hidden="true">&#xe20c;</span>Get it for Mac
@@ -54,8 +54,8 @@
             <p class="hero-requirement"><span class="icon" aria-hidden="true">&#xe586;</span>macOS 13 Ventura or later</p>
           </div>
           <figure class="hero-product">
-            <img src="./assets/overview.png" width="1280" height="840" fetchpriority="high"
-              alt="The Tidy Grove app shows a storage overview and tools for junk files, large files, and uninstalling apps.">
+            <img src="./assets/overview.png" width="1280" height="800" fetchpriority="high"
+              alt="The desktop app shows its full disk scan, capacity gauge and four cleanup tools.">
             <figcaption>App overview with sample data</figcaption>
           </figure>
         </div>
@@ -83,7 +83,7 @@
             <div class="feature-copy">
               <span class="tile icon" aria-hidden="true">&#xec54;</span>
               <h3>Clear caches and old logs.</h3>
-              <p>Review user app caches or logs at least 30 days old. Check the size and location of each item before removing it.</p>
+              <p>Review user caches, logs at least 30 days old, and generated Xcode builds. Check their size and location before removing anything.</p>
             </div>
             <div class="feature-stage">
               <div class="sample-results">
@@ -101,7 +101,7 @@
             <div class="feature-copy">
               <span class="tile icon" aria-hidden="true">&#xe710;</span>
               <h3>Find the files taking up room.</h3>
-              <p>See files using at least 100 MB on disk. Start in Downloads or choose another personal folder to scan.</p>
+              <p>A full disk scan maps startup storage and finds large personal files. In Duplicates, compare exact matches and choose which copy to keep.</p>
             </div>
             <div class="feature-stage">
               <div class="sample-results">
@@ -119,7 +119,7 @@
             <div class="feature-copy">
               <span class="tile icon" aria-hidden="true">&#xe5da;</span>
               <h3>Uninstall apps and review leftovers.</h3>
-              <p>Select an app to see matching caches, logs, preferences, and saved state. Choose which items to move individually.</p>
+              <p>Sort by footprint or filter for apps unused for 90 days, then review matching caches, preferences, containers and support data. Select personal app data individually.</p>
             </div>
             <div class="feature-stage">
               <div class="sample-results">
@@ -146,7 +146,7 @@
           <ol class="workflow-steps">
             <li>
               <span class="step-icon icon" aria-hidden="true">&#xe256;</span>
-              <div><h3>Scan a location</h3><p>Start with junk files, large files, or installed apps.</p></div>
+              <div><h3>Scan a location</h3><p>Start a full disk scan or choose a focused tool. You can stop a scan and keep your previous results.</p></div>
             </li>
             <li>
               <span class="step-icon icon" aria-hidden="true">&#xe184;</span>
@@ -167,8 +167,8 @@
         </div>
         <div class="download-layout">
           <div class="download-card">
-            <h3>Download a ZIP</h3>
-            <p>Find your Mac’s chip under <strong>Apple menu → About This Mac</strong>.</p>
+            <h3>Mac downloads</h3>
+            <p>{{BINARY_INTRO}}</p>
             <div class="download-options">
               <div class="download-option">
                 <span class="tile icon" aria-hidden="true">&#xe610;</span>
@@ -186,8 +186,8 @@
 
           <div class="download-card source-card" id="build-from-source">
             <span class="tile icon" aria-hidden="true">&#xeae8;</span>
-            <h3>Build from source</h3>
-            <p>Use this route if Gatekeeper blocks the v0.1.0 ZIP. Install Node.js 22.12 or later, then run these commands in Terminal on your Mac. <a href="https://nodejs.org/en/download">Node.js downloads</a></p>
+            <h3>Run the current source</h3>
+            <p>For the current desktop app, install Node.js 22.12 or later and run these commands in Terminal on your Mac. <a href="https://nodejs.org/en/download">Node.js downloads</a></p>
             <pre><code>git clone {{CLONE_URL}}
 cd {{REPO_SLUG}}
 npm ci
@@ -213,7 +213,7 @@ npm start</code></pre>
           </details>
           <details>
             <summary>Which folders can Tidy Grove scan?<span class="icon" aria-hidden="true">&#xe3d4;</span></summary>
-            <p>It looks for caches and logs in your user Library and lists apps in the Applications folders. You choose the personal folder for the large-file scan. The scanner skips locations that macOS permissions make unavailable.</p>
+            <p>Full disk scan measures the readable startup system and data volumes. It reports permission-denied paths and excludes external volumes and backup trees. Disk access in the desktop app opens macOS settings for optional access. Duplicate comparison reads only the personal folder you choose.</p>
           </details>
         </div>
       </section>
