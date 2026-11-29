@@ -27,7 +27,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, macos-15]
+        os: [ubuntu-24.04, macos-15, macos-15-intel]
     env:
       ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
     steps:
@@ -56,5 +56,5 @@ jobs:
         if: runner.os == 'macOS'
         env:
           TIDY_GROVE_PACKAGED: "1"
-          TIDY_GROVE_FULL_SCAN: ${{ inputs.full_disk && '1' || '0' }}
+          TIDY_GROVE_FULL_SCAN: ${{ inputs.full_disk && matrix.os == 'macos-15' && '1' || '0' }}
         run: npm run test:mac
