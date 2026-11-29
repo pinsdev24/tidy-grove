@@ -42,6 +42,8 @@ test('the production demo supports disk drill-down, duplicate review, app data a
     await page.getByRole('button', { name: 'Startup disk', exact: true }).click();
     await page.getByText('Show permission-denied locations').click();
     await page.getByText('~/Library/Mail', { exact: true }).waitFor();
+    await page.getByRole('button', { name: 'Review cleanup', exact: true }).click();
+    await page.getByRole('heading', { name: 'Junk cleanup' }).waitFor();
     await page.getByRole('button', { name: 'Duplicates', exact: true }).click();
     await page.getByRole('button', { name: 'Keep this' }).click();
     assert.match(await page.locator('.keeper-row').innerText(), /Archive/);

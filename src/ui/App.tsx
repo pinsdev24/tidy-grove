@@ -210,7 +210,7 @@ export function App({ api, demo }: { api: GroveApi; demo: DemoApi | null }) {
         onScan={(full) => scan(full ? 'full' : 'all')} onNavigate={navigate} />
     </>;
     if (view === 'disk') return <>{message}
-      <StorageMap key={report.disk?.scannedAt} disk={report.disk} busy={busy} onScan={() => scan('full')}
+      <StorageMap key={report.disk?.scannedAt} report={report} busy={busy} onReview={navigate} onScan={() => scan('full')}
         onAccess={() => setModal({ kind: 'access' })} /></>;
     if (view === 'duplicates') return <>
       <PageHeader title="Duplicates" description="Keep the copy you want and review its exact matches."

@@ -56,7 +56,19 @@ test('Mac desktop scans real files, respects a keeper, uses Finder Trash and can
     if (verifyWholeDisk) {
       const started = Date.now();
       await window.getByRole('button', { name: 'Scan my Mac' }).click();
-      await window.getByRole('heading', { name: 'Storage map', exact: true }).waitFor({ timeout: 38 * 60_000 });
+      const progressLog = setInterval(() => {
+        void window.evaluate(async () => {
+          const p = await window.grove.progress();
+          return p && { phase: p.phase, entries: p.entries };
+        }).then((counts) => { if (counts) console.log('Hosted Mac progress', JSON.stringify(counts)); }).catch(() => {});
+      }, 30_000);
+      try {
+        await window.waitForFunction(() => {
+          const problem = document.querySelector('.notice--warning');
+          if (problem) throw new Error('The startup scan reported an error.');
+          return document.querySelector('h1')?.textContent === 'Storage map';
+        }, undefined, { timeout: 38 * 60_000 });
+      } finally { clearInterval(progressLog); }
       // Only aggregate counts from the disposable hosted runner enter the CI log.
       const summary = await window.evaluate(async () => {
         const { disk, apps } = await window.grove.report();

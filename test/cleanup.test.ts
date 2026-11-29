@@ -410,3 +410,22 @@ test('does not trash a cache through a second tool while its known owner is runn
   assert.equal(result.outcomes[0].status, 'running');
   assert.deepEqual(moves, []);
 });
+
+test('matches documented app profiles individually while protecting sibling channels and unrelated folders', async (t) => {
+  const { home, systemApps, service } = await fixture(t);
+  await put(join(systemApps, 'Browser.app/Contents/Info.plist'), plist('com.google.Chrome'));
+  await put(join(systemApps, 'Editor.app/Contents/Info.plist'), plist('com.microsoft.VSCode'));
+  const support = join(home, 'Library/Application Support');
+  await put(join(support, 'Google/Chrome/Local State'));
+  await put(join(support, 'Google/Chrome Beta/Local State'));
+  await put(join(support, 'Code/my-documents'));
+  let result = await service.scan('apps');
+  assert.deepEqual(result.apps!.items.flatMap((a) => a.related.map((r) => r.location)),
+    ['~/Library/Application Support/Google/Chrome']);
+  await mkdir(join(support, 'Code/User'));
+  result = await service.scan('apps');
+  assert.equal(result.apps!.items.find((a) => a.bundle.name === 'Editor')!.related[0].kind, 'support');
+  await put(join(home, 'Applications/Another.app/Contents/Info.plist'), plist('com.google.Chrome'));
+  assert.ok((await service.scan('apps')).apps!.items.filter((a) => a.identifier === 'com.google.Chrome')
+    .every((a) => a.related.length === 0));
+});

@@ -27,6 +27,13 @@ const APP_RELATED_FOLDERS = [
   { folder: 'Application Scripts', kind: 'script', suffix: '' },
 ] as const;
 
+// Vendor-documented profile roots. The marker distinguishes a real profile from a similarly named folder.
+const NAMED_PROFILES = new Map<string, { directory: string; marker: string; markerIsFile: boolean }>([
+  ['com.microsoft.vscode', { directory: 'Code', marker: 'User', markerIsFile: false }],
+  ['com.google.chrome', { directory: 'Google/Chrome', marker: 'Local State', markerIsFile: true }],
+  ['org.chromium.chromium', { directory: 'Chromium', marker: 'Local State', markerIsFile: true }],
+]);
+
 export const BUNDLE_ID = 'org.tidygrove.app';
 const OWN_DIR_NAMES = new Set([BUNDLE_ID, 'tidy grove', 'tidy-grove']);
 
@@ -185,6 +192,20 @@ async function relatedTo(
     const entry = { name, path: location, stat };
     related.push(asTarget(home, root, entry, kind, await directoryBytes(entry, budget), path));
   }
+  const profile = NAMED_PROFILES.get(id.toLowerCase());
+  const support = roots.get('Application Support');
+  if (profile && support) {
+    const location = join(support.path, profile.directory);
+    const marker = await inspectInside(support, join(location, profile.marker), budget);
+    const matches = profile.markerIsFile ? marker?.isFile() : marker?.isDirectory();
+    if (matches) {
+      const stat = await inspectInside(support, location, budget);
+      if (stat?.isDirectory()) {
+        const entry = { name: basename(location), path: location, stat };
+        related.push(asTarget(home, support, entry, 'support', await directoryBytes(entry, budget), path));
+      }
+    }
+  }
   return related;
 }
 
@@ -216,23 +237,36 @@ export async function scanApps(
     if (root) roots.set(folder, root);
   }
   const result: FoundApp[] = [];
-  for (const { entry, root, id, version } of found) {
+  async function measure({ entry, root, id, version }: typeof found[number]): Promise<void> {
     activity.check();
     const key = id?.toLowerCase();
-    if (entry.path === ownApp || key === BUNDLE_ID || basename(entry.path) === 'Tidy Grove.app') continue;
+    if (entry.path === ownApp || key === BUNDLE_ID || basename(entry.path) === 'Tidy Grove.app') return;
     const [bytes, used] = await Promise.all([directoryBytes(entry, budget), lastUsed?.(entry.path) ?? null]);
     const bundle = asTarget(home, root, entry, 'app', bytes, entry.path);
     const related = id && key && !key.startsWith('com.apple.') && ids.get(key) === 1 && completeList
       ? await relatedTo(home, entry.path, id, roots, budget) : [];
     result.push({ bundle, version, identifier: id, lastUsed: used, related });
   }
+  for (let start = 0; start < found.length; start += 4) {
+    const batch = await Promise.allSettled(found.slice(start, start + 4).map(measure));
+    for (const job of batch) if (job.status === 'rejected') throw job.reason;
+  }
   const leftovers = new LargestFiles();
   const caches = roots.get('Caches');
   if (caches && completeList && !unknownOwner) {
+    const families = new Set<string>();
+    for (const id of ids.keys()) {
+      const parts = id.split('.');
+      while (parts.length > 2) { parts.pop(); families.add(parts.join('.')); }
+    }
     for await (const entry of children(caches, budget, visible)) {
       const id = entry.name.toLowerCase();
       if (!/^(?:[a-z0-9-]+\.){2,}[a-z0-9-]+$/.test(id) || id.startsWith('com.apple.') || id === BUNDLE_ID
-        || ids.has(id) || Array.from(ids.keys()).some((key) => id.startsWith(key + '.') || key.startsWith(id + '.'))) continue;
+        || ids.has(id) || families.has(id)) continue;
+      const parts = id.split('.');
+      let matched = false;
+      while (parts.length > 1 && !matched) { parts.pop(); matched = ids.has(parts.join('.')); }
+      if (matched) continue;
       const bytes = await directoryBytes(entry, budget);
       if (bytes > 0) leftovers.add(asTarget(home, caches, entry, 'cache', bytes));
     }

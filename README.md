@@ -15,7 +15,7 @@ Tidy Grove is a free, open-source Mac cleaner. It scans your Mac locally and giv
 | **Junk cleanup** | Reviews caches, recognized log and diagnostic files at least 30 days old, and generated Build directories inside Xcode DerivedData. |
 | **Large files** | Finds personal files using at least 100 MB on disk and downloaded disk images or installer packages at least 30 days old. Results are ranked by size. |
 | **Duplicates** | Compares regular files of at least 1 MB in a chosen personal folder. Size and sample checks narrow the search before full SHA-256 verification. Choose which copy to keep. |
-| **App uninstaller** | Sorts apps by footprint, shows their version and last use when Spotlight has it, and can filter for apps unused for 90 days. Review exact bundle-ID matches across nine user Library folders. Possible unmatched caches have their own review list. |
+| **App uninstaller** | Sorts apps by footprint, shows their version and last use when Spotlight has it, and can filter for apps unused for 90 days. Review matching data across nine user Library folders. Possible unmatched caches have their own review list. |
 
 Scans run locally. Progress shows the phase, entry count and current location. Stopping a scan keeps the previous completed report. Duplicate hashing runs only from the Duplicates tool. The full disk scan uses file metadata to build its map, and reads app property lists to identify installed apps.
 
@@ -29,7 +29,7 @@ The map skips symlinks, other mounted devices, mount gateways and backup trees. 
 
 Select individual items and confirm the move in a native macOS dialog. Tidy Grove checks file identities again and moves selected items to Finder’s Trash. Files in Trash still occupy space until you decide to empty it. Scan snapshots stay in memory for the session.
 
-App review checks caches, logs, preferences, saved state, HTTP storage, WebKit data, app support, containers and application scripts. Support data and containers can hold documents and accounts. Select those rows individually. Related files require an exact identifier and a single known installation in the scanned Applications folders. Group containers stay outside this lookup. Possible unmatched caches may belong to helpers or apps installed elsewhere.
+App review checks caches, logs, preferences, saved state, HTTP storage, WebKit data, app support, containers and application scripts. Support data and containers can hold documents and accounts. Select those rows individually. Related files require an exact identifier and a single known installation in the scanned Applications folders. Group containers stay outside this lookup. Possible unmatched caches may belong to helpers or apps installed elsewhere. Chrome, Chromium and Visual Studio Code also have named profile directories. Tidy Grove checks for a recognizable profile inside each supported path and presents it as individually selectable app data. [Chromium profile locations](https://chromium.googlesource.com/chromium/src/+/HEAD/docs/user_data_dir.md) · [VS Code data locations](https://code.visualstudio.com/docs/setup/uninstall)
 
 The interface uses a sandboxed Electron renderer and a restricted preload bridge. The desktop renderer works offline. Only current cleanup candidates receive IDs accepted by the Trash operation. The storage map never issues cleanup IDs for arbitrary system files.
 

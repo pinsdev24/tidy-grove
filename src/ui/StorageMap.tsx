@@ -1,14 +1,15 @@
 import { useState } from 'react';
-import type { DiskMap, StorageNode } from '../model.ts';
-import { Button, EmptyState, Icon, PageHeader, quantity, sizeLabel } from './kit.tsx';
+import type { Report, StorageNode } from '../model.ts';
+import { Button, EmptyState, Icon, PageHeader, quantity, sizeLabel, totalBytes } from './kit.tsx';
 
 const colors = ['#357759', '#77a97a', '#b4c983', '#e9ba70', '#a995b8', '#7fa1ad', '#bec7bd'];
 export const scanDate = (time: number) => new Intl.DateTimeFormat(undefined,
   { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(time);
 
-export function StorageMap({ disk, busy, onScan, onAccess }: {
-  disk: DiskMap | null; busy: boolean; onScan(): void; onAccess(): void;
+export function StorageMap({ report, busy, onScan, onAccess, onReview }: {
+  report: Report; busy: boolean; onScan(): void; onAccess(): void; onReview(view: 'junk' | 'large' | 'apps'): void;
 }) {
+  const { disk, junk, large, apps } = report;
   const [trail, setTrail] = useState<StorageNode[]>([]);
   const current = trail.at(-1);
   const nodes = current ? current.children : disk?.roots ?? [];
@@ -23,6 +24,17 @@ export function StorageMap({ disk, busy, onScan, onAccess }: {
     {!disk ? <EmptyState icon="map" title="Where is your disk space going?"
       detail="A full disk scan measures local storage and builds a read-only map of the folders macOS lets you open."
       action={<Button variant="primary" icon="scan" disabled={busy} onClick={onScan}>Scan my Mac</Button>} /> : <>
+      <section className="disk-review card" aria-label="Review scan results">
+        <div><h2>Review scan results</h2>
+          <p>{junk ? sizeLabel(totalBytes(junk.items)) + ' in cleanup candidates' : 'Cleanup results are available after a full scan.'}
+            {large && ' · ' + quantity(large.items.length, 'personal file') + ' to review'}</p></div>
+        <div className="review-links">
+          {!!junk?.items.length && <Button variant="primary" icon="broom" disabled={busy} onClick={() => onReview('junk')}>Review cleanup</Button>}
+          {!!large?.items.length && <Button disabled={busy} onClick={() => onReview('large')}>Review files</Button>}
+          {!junk?.items.length && !large?.items.length && !!apps?.items.length &&
+            <Button disabled={busy} onClick={() => onReview('apps')}>Review apps</Button>}
+        </div>
+      </section>
       <section className="map-summary card">
         <nav className="breadcrumbs" aria-label="Storage map location">
           <button disabled={!trail.length} onClick={() => setTrail([])}>Startup disk</button>
