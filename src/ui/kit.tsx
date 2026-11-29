@@ -7,7 +7,7 @@ const glyphs = {
   copies: '\ue1cc',
   stack: '\ue466',
   clock: '\ue1a0',
-  tree: '\ue6dc',
+  sidebar: '\uec24',
   down: '\ue136',
   apps: '\ue5da',
   arrow: '\ue092',
@@ -52,12 +52,15 @@ export function Button({
 }
 
 export function PageHeader({
-  title, description, action,
-}: { title: string; description?: string; action?: ReactNode }) {
+  title, description, action, leading,
+}: { title: string; description?: string; action?: ReactNode; leading?: ReactNode }) {
   return <header className="page-header">
-    <div>
-      <h1>{title}</h1>
-      {description && <p>{description}</p>}
+    <div className="page-header-title">
+      {leading}
+      <div>
+        <h1>{title}</h1>
+        {description && <p>{description}</p>}
+      </div>
     </div>
     {action}
   </header>;

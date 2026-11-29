@@ -9,15 +9,13 @@ on:
       - "src/model.ts"
       - "index.html"
       - "vite.config.ts"
+      - "assets/tidy-grove.png"
       - "docs/overview.png"
       - "scripts/build-site.mjs"
       - "package*.json"
       - "LICENSE"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
-  workflow_run:
-    workflows: [Release]
-    types: [completed]
 
 permissions:
   contents: read
@@ -28,7 +26,6 @@ concurrency:
 
 jobs:
   build:
-    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -44,18 +41,6 @@ jobs:
           cache: npm
       - uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
       - run: npm ci --ignore-scripts --no-audit --no-fund
-      - name: Check downloads for the displayed version
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        run: |
-          tag="v$(node -p 'require("./package.json").version')"
-          if assets=$(gh release view "$tag" --json isDraft,isPrerelease,assets); then
-            if jq -e '(.isDraft or .isPrerelease | not) and
-              ((["Tidy-Grove-mac-arm64.zip","Tidy-Grove-mac-x64.zip","SHA256SUMS"] - [.assets[].name]) | length == 0)' <<< "$assets" >/dev/null; then
-              echo "TIDY_GROVE_BINARY_TAG=$tag" >> "$GITHUB_ENV"
-            fi
-          fi
       - run: npm run build:site
       - uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4
         with:

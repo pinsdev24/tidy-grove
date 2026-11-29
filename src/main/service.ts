@@ -49,6 +49,7 @@ export class CleanupService implements GroveApi {
   private junk: ScanSection<Target> | null = null;
   private large: ScanSection<Target> | null = null;
   private apps: ScanSection<FoundApp> | null = null;
+  private appIcons = new Map<string, Promise<string | null>>();
   private storage: Storage | null = null;
   private home: Boundary;
   private options: ServiceOptions;
@@ -135,8 +136,16 @@ export class CleanupService implements GroveApi {
 
   async appIcon(id: string): Promise<string | null> {
     const bundle = this.apps?.items.find((app) => app.bundle.item.id === id)?.bundle;
-    if (!bundle || !this.options.fileIcon || !await this.unchanged(bundle)) return null;
-    return this.options.fileIcon(bundle.path);
+    const readIcon = this.options.fileIcon;
+    if (!bundle || !readIcon) return null;
+
+    const icon = this.appIcons.get(id)
+      ?? this.unchanged(bundle).then((valid) => valid ? readIcon(bundle.path) : null);
+    this.appIcons.delete(id);
+    this.appIcons.set(id, icon);
+    const oldest = this.appIcons.keys().next().value;
+    if (this.appIcons.size > 128 && oldest) this.appIcons.delete(oldest);
+    return icon;
   }
 
   private async scanning<T>(work: (activity: ScanActivity) => Promise<T>): Promise<T> {
@@ -181,6 +190,7 @@ export class CleanupService implements GroveApi {
       }
       const storage = await storageFor(this.home.path);
       activity.check();
+      if (apps !== this.apps) this.appIcons.clear();
       Object.assign(this, { disk, apps, junk, large, leftovers, duplicates, largeFolder, storage });
       return this.snapshot();
     }));

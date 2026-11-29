@@ -1,18 +1,25 @@
 import assert from 'node:assert/strict';
+import { execFile } from 'node:child_process';
 import { access, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { test } from 'node:test';
+import { promisify } from 'node:util';
 import { _electron as electron } from 'playwright-core';
 
 
+const exec = promisify(execFile);
 const verifyWholeDisk = process.env.TIDY_GROVE_FULL_SCAN === '1';
 
 test('Mac desktop scans real files, respects a keeper, uses Finder Trash and cancels a live disk scan',
   { timeout: verifyWholeDisk ? 40 * 60_000 : 120_000 }, async (t) => {
     assert.equal(process.platform, 'darwin');
     const fixture = await mkdtemp(join(homedir(), 'tidy-grove-ci-'));
-    t.after(() => rm(fixture, { recursive: true, force: true }));
+    let app;
+    t.after(async () => {
+      try { await app?.close(); }
+      finally { await rm(fixture, { recursive: true, force: true }); }
+    });
     const contents = Buffer.alloc(1_200_000, 19);
     await mkdir(join(fixture, 'Copies'));
     const keep = join(fixture, 'Original.bin');
@@ -23,12 +30,43 @@ test('Mac desktop scans real files, respects a keeper, uses Finder Trash and can
     const executablePath = packaged
       ? resolve('dist/local/Tidy Grove-darwin-' + process.arch, 'Tidy Grove.app/Contents/MacOS/Tidy Grove')
       : (await import('electron')).default;
-    const app = await electron.launch({ executablePath, args: packaged ? [] : ['.'] });
-    t.after(() => app.close());
+    const helper = packaged
+      ? resolve(dirname(executablePath), '../Resources/grove-app-icons')
+      : resolve('dist/native/grove-app-icons');
+    const { stdout } = await exec(helper, [
+      '/System/Applications/Calculator.app', '/System/Applications/TextEdit.app',
+    ]);
+    const icons = stdout.trimEnd().split('\n');
+    assert.equal(icons.length, 2);
+    assert.notEqual(icons[0], icons[1]);
+    for (const icon of icons) {
+      const png = Buffer.from(icon, 'base64');
+      assert.equal(png.subarray(12, 16).toString('ascii'), 'IHDR');
+      assert.equal(png.readUInt32BE(16), 96);
+      assert.equal(png.readUInt32BE(20), 96);
+    }
+
+    const args = ['--user-data-dir=' + join(fixture, 'Profile'), ...(packaged ? [] : ['.'])];
+    app = await electron.launch({ executablePath, args });
     const window = await app.firstWindow();
     window.setDefaultTimeout(20_000);
     await window.getByRole('heading', { name: 'Storage overview' }).waitFor();
     assert.equal(await window.evaluate(() => typeof window.require), 'undefined');
+    assert.deepEqual(await window.evaluate(() => {
+      const emptyBar = document.elementFromPoint(innerWidth - 28, 24);
+      const toggle = document.querySelector('.sidebar-toggle');
+      return [
+        emptyBar?.className,
+        getComputedStyle(emptyBar).getPropertyValue('-webkit-app-region'),
+        getComputedStyle(toggle).getPropertyValue('-webkit-app-region'),
+      ];
+    }), ['window-bar', 'drag', 'no-drag']);
+    await window.getByRole('button', { name: 'Collapse sidebar' }).click();
+    assert.equal(await window.getByRole('button', { name: 'Expand sidebar' }).getAttribute('aria-expanded'), 'false');
+    assert.ok((await window.locator('.sidebar').boundingBox()).width < 80);
+    await window.reload();
+    await window.getByRole('button', { name: 'Expand sidebar' }).click();
+    await window.getByRole('heading', { name: 'Storage overview' }).waitFor();
     await window.getByRole('button', { name: 'Manage disk access', exact: true }).click();
     await window.getByRole('button', { name: 'Open Full Disk Access' }).waitFor();
     await window.getByRole('button', { name: 'Close', exact: true }).click();
@@ -83,5 +121,11 @@ test('Mac desktop scans real files, respects a keeper, uses Finder Trash and can
       assert.deepEqual(summary.volumes.map((volume) => volume.name), ['Startup data', 'macOS system']);
       assert.ok(summary.volumes.every((volume) => volume.bytes > 0));
       console.log('Hosted Mac full scan', JSON.stringify({ ...summary, totalMs: Date.now() - started }));
+      await window.getByRole('button', { name: 'App uninstaller', exact: true }).click();
+      await window.waitForFunction(() => {
+        const loaded = [...document.querySelectorAll('.app-row .app-icon img')]
+          .filter((img) => img.naturalWidth === 96);
+        return new Set(loaded.map((img) => img.src)).size >= 2;
+      });
     }
   });

@@ -2,9 +2,36 @@
 
 Tidy Grove is a free, open-source Mac cleaner. It scans your Mac locally and gives you a list to review before moving selected items to the Trash.
 
-[Product page on GitHub Pages](https://pinsdev24.github.io/tidy-grove/) · [Latest Mac release](https://github.com/pinsdev24/tidy-grove/releases/latest)
+[Product page on GitHub Pages](https://pinsdev24.github.io/tidy-grove/) · [Interactive demo](https://pinsdev24.github.io/tidy-grove/demo/) · [Source versions](https://github.com/pinsdev24/tidy-grove/tags)
 
 ![Tidy Grove overview with sample data](docs/overview.png)
+
+## Build from source
+
+Tidy Grove runs on **macOS 13 Ventura or later** with Apple Silicon or Intel. Install Node.js 22.12 or later and the Apple Command Line Tools. The tools include Git and compile the small AppKit helper that loads app icons. If you need the tools, run `xcode-select --install` once and finish the Apple installer. [Node.js downloads](https://nodejs.org/en/download) · [Apple Command Line Tools](https://developer.apple.com/documentation/xcode/installing-the-command-line-tools)
+
+In Terminal, clone and build the app.
+
+```sh
+git clone https://github.com/pinsdev24/tidy-grove.git
+cd tidy-grove
+npm ci
+npm run app:mac
+```
+
+Finder reveals **Tidy Grove.app** when the build finishes. Move it to Applications and open it. Choose **Disk access** if you want to scan protected folders.
+
+### Update an existing clone
+
+Quit the running app and run the following inside your `tidy-grove` folder.
+
+```sh
+git pull --ff-only
+npm ci
+npm run app:mac
+```
+
+Use the build revealed in Finder to update the copy in Applications. To reproduce a specific version, build from a source tag and use `npm ci` to install the versions in the lockfile. [Source versions](https://github.com/pinsdev24/tidy-grove/tags) · [npm ci documentation](https://docs.npmjs.com/cli/v11/commands/npm-ci)
 
 ## What you can do
 
@@ -33,31 +60,11 @@ App review checks caches, logs, preferences, saved state, HTTP storage, WebKit d
 
 The interface uses a sandboxed Electron renderer and a restricted preload bridge. The desktop renderer works offline. Only current cleanup candidates receive IDs accepted by the Trash operation. The storage map never issues cleanup IDs for arbitrary system files.
 
-## Run on a Mac
-
-Tidy Grove targets **macOS 13 Ventura or later** on Apple Silicon and Intel. The product page lists the downloads available for the current version. The original v0.1.0 ZIPs are ad-hoc signed and can trigger Gatekeeper. Use the current source for the full disk scan and new cleanup tools.
-
-### Build from source
-
-Install Node.js 22.12 or later. For an existing clone, run these commands **inside the tidy-grove folder**. [Node.js downloads](https://nodejs.org/)
-
-```sh
-git pull --ff-only
-npm ci
-npm start
-```
-
-For a new checkout, run `git clone https://github.com/pinsdev24/tidy-grove.git`, then `cd tidy-grove`, `npm ci` and `npm start`.
-
-To use a dedicated **Tidy Grove.app**, run `npm run app:mac` in the clone after `npm ci`. It builds for your Mac’s architecture and reveals the app in Finder. Drag it to Applications, open it, and use **Disk access** if you want to scan protected folders. This is a locally signed build. Public distribution uses the notarized release workflow below.
-
-For a local ZIP, run `npm run package:mac -- arm64` on Apple Silicon or `npm run package:mac -- x64` on Intel. The archives are written to `dist/releases`.
-
 ## Develop
 
 - `npm run dev` serves an interactive browser preview at `http://localhost:4173` with sample data.
 - `npm test` exercises full disk traversal, permissions, duplicate verification and keeper protection, app ownership, cancellation, file identity checks and partial cleanup failures using temporary fixtures.
-- `npm run build` checks TypeScript and builds the desktop renderer, preload and main process.
+- `npm run build` checks TypeScript and builds the renderer, preload and main process. On macOS it builds the AppKit icon helper. `npm start` builds and starts the development app.
 - `npm run build:site` builds the public page and interactive demo. `npm run test:preview` exercises that build in Chrome.
 - On macOS, `npm run test:mac` exercises the built Electron app, including a real Trash operation on a temporary test file and cancellation of a live startup-volume scan.
 - `npm run bench:scan` times a metadata scan over a freshly created fixture of 12,000 files and 122 directories. It prints the platform, count and elapsed time. Real disk times depend on the Mac, folder structure and permissions.
@@ -78,6 +85,6 @@ An authorized member of an Apple Developer team can configure a Developer ID App
 | `APPLE_NOTARY_KEY_ID` | Key ID for the `.p8` file |
 | `APPLE_NOTARY_ISSUER_ID` | Team API issuer ID |
 
-Push a new `vX.Y.Z` tag that matches `package.json`. The Release workflow signs both architectures with Hardened Runtime, submits them to Apple and staples the tickets. It checks the ZIPs by extracting them and running macOS distribution checks before publishing them. The product page links to the latest release.
+Source tags are available as soon as they are pushed. Once signing credentials are configured, run `gh workflow run release.yml --ref vX.Y.Z` for a tag that matches `package.json`. The Release workflow signs both architectures with Hardened Runtime, submits the apps to Apple and staples the tickets. It extracts the ZIPs and runs macOS distribution checks before publishing them.
 
 Tidy Grove uses the MIT License. Packaged builds include license notices for bundled dependencies. [License](LICENSE)

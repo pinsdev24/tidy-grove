@@ -126,6 +126,7 @@ try {
     prune: false,
     asar: true,
     asarIntegrityDigest: mac,
+    extraResource: mac ? [resolve('dist/native/grove-app-icons')] : undefined,
     ...(distribution && {
       osxSign: { identity, keychain, hardenedRuntime: true, preAutoEntitlements: false, continueOnError: false },
       osxNotarize: { appleApiKey, appleApiKeyId, appleApiIssuer },

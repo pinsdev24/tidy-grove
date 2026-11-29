@@ -211,8 +211,10 @@ function NativeIcon({ id, api }: { id: string; api: GroveApi }) {
     observer.observe(el);
     return () => { live = false; observer.disconnect(); };
   }, [api, id]);
-  return <span ref={ref} className="icon-tile tone-sand">{src ? <img src={src} alt="" width="27" height="27" />
-    : <Icon name="apps" />}</span>;
+  return <span ref={ref} className={src ? 'app-icon app-icon--loaded' : 'app-icon'}>
+    {src ? <img src={src} alt="" width="36" height="36" onError={() => setSrc(null)} />
+      : <Icon name="apps" />}
+  </span>;
 }
 
 export function AppList({ section, leftovers, controls, api, scanning, onScan, onReview }: {
@@ -274,13 +276,14 @@ export function AppList({ section, leftovers, controls, api, scanning, onScan, o
   </>;
 }
 
-export function AppReview({ entry, controls, onBack, notice }: {
-  entry: InstalledApp; controls: SelectionControls; onBack: () => void; notice?: ReactNode;
+export function AppReview({ entry, api, controls, onBack, notice }: {
+  entry: InstalledApp; api: GroveApi; controls: SelectionControls; onBack: () => void; notice?: ReactNode;
 }) {
   const data = entry.related.some((r) => holdsUserData(r.kind));
   return <>
     <Button icon="back" variant="quiet" className="back-button" disabled={controls.disabled} onClick={onBack}>All apps</Button>
-    <PageHeader title={entry.bundle.name} description={[entry.identifier, entry.version && 'Version ' + entry.version].filter(Boolean).join(' · ')} />
+    <PageHeader title={entry.bundle.name} leading={<NativeIcon key={entry.bundle.id} id={entry.bundle.id} api={api} />}
+      description={[entry.identifier, entry.version && 'Version ' + entry.version].filter(Boolean).join(' · ')} />
     {notice}
     <div className="app-facts card">
       <div><small>App bundle</small><strong>{sizeLabel(entry.bundle.bytes)}</strong></div>

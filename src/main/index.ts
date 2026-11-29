@@ -4,6 +4,7 @@ import { pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
 import { app, BrowserWindow, dialog, ipcMain, Menu, net, protocol, session, shell } from 'electron';
 import type { CleanupItem, FolderTool, ScanScope } from '../model.ts';
+import { macAppIconReader } from './app-icons.ts';
 import { startupVolumes } from './disk.ts';
 import { CleanupService } from './service.ts';
 
@@ -154,10 +155,9 @@ async function start(): Promise<void> {
     systemApps: '/Applications',
     volumes: startupVolumes,
     openDiskSettings: () => shell.openExternal('x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles'),
-    fileIcon: async (path) => {
-      try { return (await app.getFileIcon(path, { size: 'small' })).toDataURL(); }
-      catch { return null; }
-    },
+    fileIcon: macAppIconReader(app.isPackaged
+      ? join(process.resourcesPath, 'grove-app-icons')
+      : join(__dirname, '..', 'native', 'grove-app-icons')),
     lastUsed: async (path) => {
       try {
         const { stdout } = await exec('/usr/bin/mdls', ['-raw', '-name', 'kMDItemLastUsedDate', path], { timeout: 1500 });

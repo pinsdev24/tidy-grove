@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { CleanupItem, FolderTool, GroveApi, Report, ScanProgress, ScanScope, TrashOutcome } from '../model.ts';
 import { MAX_SELECTION } from '../model.ts';
+import brandIcon from '../../assets/tidy-grove.png';
 import { StorageMap } from './StorageMap.tsx';
 import { Duplicates } from './Duplicates.tsx';
 import { demoFolders, type DemoApi, type DemoFolder } from './demo.ts';
@@ -11,6 +12,8 @@ import { AppList, AppReview, CleanupNotice, FileResults, FolderScope, ScanButton
 type Activity = 'scan' | 'folder' | 'trash' | 'reveal' | 'load' | 'keeper';
 type Notice = { text: string; warning?: boolean } | { outcomes: TrashOutcome[] };
 type OpenModal = { kind: 'access' } | { kind: 'folder'; tool: FolderTool } | { kind: 'trash'; items: CleanupItem[] };
+
+const SIDEBAR_PREF = 'grove.sidebarCollapsed';
 
 const workspaceLinks = [
   { view: 'overview', title: 'Overview', icon: 'overview' },
@@ -26,6 +29,10 @@ function niceError(error: unknown): string {
 export function App({ api, demo }: { api: GroveApi; demo: DemoApi | null }) {
   const content = useRef<HTMLElement>(null);
   const pending = useRef(false);
+  const [collapsed, setCollapsed] = useState(() => {
+    try { return localStorage.getItem(SIDEBAR_PREF) === 'true'; }
+    catch { return false; }
+  });
   const [report, setReport] = useState<Report | null>(null);
   const [view, setView] = useState<View>('overview');
   const [appId, setAppId] = useState<string | null>(null);
@@ -66,6 +73,12 @@ export function App({ api, demo }: { api: GroveApi; demo: DemoApi | null }) {
     void poll();
     return () => { alive = false; clearTimeout(timeout); };
   }, [api, scanning]);
+
+  function toggleSidebar(): void {
+    const next = !collapsed;
+    setCollapsed(next);
+    try { localStorage.setItem(SIDEBAR_PREF, String(next)); } catch { /* Storage is optional in embedded previews. */ }
+  }
 
   function navigate(next: View): void {
     setView(next);
@@ -224,7 +237,7 @@ export function App({ api, demo }: { api: GroveApi; demo: DemoApi | null }) {
         })} />
     </>;
     if (view === 'apps' && reviewed) {
-      return <AppReview entry={reviewed} controls={controls} onBack={() => navigate('apps')} notice={message} />;
+      return <AppReview entry={reviewed} api={api} controls={controls} onBack={() => navigate('apps')} notice={message} />;
     }
     return <>
       <PageHeader title={viewCopy[view].title} description={viewCopy[view].description}
@@ -239,11 +252,17 @@ export function App({ api, demo }: { api: GroveApi; demo: DemoApi | null }) {
     </>;
   }
 
-  return <div className={`shell ${demo ? 'shell--preview' : 'shell--desktop'}`}>
-    <aside className="sidebar" aria-label="Tidy Grove">
-      <div className="window-drag" aria-hidden="true" />
+  const sidebarAction = collapsed ? 'Expand sidebar' : 'Collapse sidebar';
+  return <div className={`shell ${demo ? 'shell--preview' : 'shell--desktop'}${collapsed ? ' shell--collapsed' : ''}`}>
+    <div className="window-bar">
+      <button type="button" className="sidebar-toggle icon-button" aria-controls="grove-sidebar"
+        aria-expanded={!collapsed} aria-label={sidebarAction} title={sidebarAction} onClick={toggleSidebar}>
+        <Icon name="sidebar" />
+      </button>
+    </div>
+    <aside className="sidebar" id="grove-sidebar" aria-label="Tidy Grove">
       <div className="brand">
-        <span className="brand-mark"><Icon name="tree" /></span><strong>Tidy Grove</strong>
+        <img src={brandIcon} alt="" width="42" height="42" draggable={false} /><strong>Tidy Grove</strong>
       </div>
       <nav className="navigation" aria-label="Workspace">
         {[{ title: 'Workspace', links: workspaceLinks }, { title: 'Cleanup', links: tools }].map((group) =>

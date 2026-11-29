@@ -5,13 +5,14 @@ import { extname, join, resolve, sep } from 'node:path';
 import { test } from 'node:test';
 import { chromium } from 'playwright-core';
 
-test('the production demo supports disk drill-down, duplicate review, app data and small windows',
+test('the product page, installation commands and interactive demo work in Chrome',
   { timeout: 90_000 }, async (t) => {
-    const root = resolve('dist/site/demo/app');
+    const root = resolve('dist/site');
     const mime = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.webp': 'image/webp', '.png': 'image/png' };
     const server = createServer(async (req, res) => {
       try {
-        const path = join(root, new URL(req.url, 'http://localhost').pathname.slice(1) || 'index.html');
+        const pathname = new URL(req.url, 'http://localhost').pathname;
+        const path = join(root, pathname.slice(1), pathname.endsWith('/') ? 'index.html' : '');
         if (!path.startsWith(root + sep)) { res.writeHead(404).end(); return; }
         const data = await readFile(path);
         res.writeHead(200, { 'Content-Type': mime[extname(path)] }).end(data);
@@ -27,10 +28,40 @@ test('the production demo supports disk drill-down, duplicate review, app data a
     const errors = [];
     page.on('pageerror', (err) => errors.push(err.message));
     page.on('console', (msg) => { if (msg.type() === 'error') errors.push(msg.text()); });
-    await page.goto('http://127.0.0.1:' + server.address().port);
+    const origin = 'http://127.0.0.1:' + server.address().port;
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin });
+    await page.goto(origin);
+    await page.getByRole('tab', { name: 'Storage map' }).focus();
+    await page.keyboard.press('ArrowRight');
+    await page.getByRole('tabpanel', { name: 'Cleanup' }).getByRole('img').waitFor();
+    const uninstallerTab = page.getByRole('tab', { name: 'Uninstaller' });
+    await uninstallerTab.click();
+    const screenshot = page.getByRole('tabpanel', { name: 'Uninstaller' }).getByRole('img');
+    assert.equal(await screenshot.evaluate(async (image) => { await image.decode(); return image.naturalWidth; }), 1280);
+    await page.getByRole('link', { name: 'Install from source', exact: true }).click();
+    const repo = process.env.GITHUB_REPOSITORY ?? 'pinsdev24/tidy-grove';
+    assert.equal(await page.locator('#first-install code').innerText(),
+      'git clone https://github.com/' + repo + '.git\ncd ' + repo.split('/')[1] + '\nnpm ci\nnpm run app:mac');
+    await page.getByRole('tab', { name: 'Update an existing clone' }).click();
+    await page.getByRole('button', { name: 'Copy commands' }).click();
+    await page.getByRole('status').getByText('Terminal commands copied.').waitFor();
+    assert.equal(await page.evaluate(() => navigator.clipboard.readText()), 'git pull --ff-only\nnpm ci\nnpm run app:mac');
+    await page.setViewportSize({ width: 390, height: 800 });
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto(origin + '/demo/');
+    await page.frameLocator('.demo-frame').getByRole('heading', { name: 'Storage overview' }).waitFor();
+    await page.goto(origin + '/demo/app/');
     await page.getByRole('heading', { name: 'Storage overview' }).waitFor();
     await page.evaluate(() => document.fonts.ready);
     if (process.env.TIDY_GROVE_SCREENSHOT) await page.screenshot({ path: process.env.TIDY_GROVE_SCREENSHOT });
+    await page.getByRole('button', { name: 'Collapse sidebar' }).click();
+    assert.ok((await page.locator('.sidebar').boundingBox()).width < 80);
+    await page.getByRole('button', { name: 'Storage map', exact: true }).click();
+    await page.getByRole('heading', { name: 'Storage map', exact: true }).waitFor();
+    await page.reload();
+    await page.getByRole('button', { name: 'Expand sidebar' }).click();
+    assert.ok((await page.locator('.sidebar').boundingBox()).width > 150);
     await page.getByRole('button', { name: 'Scan my Mac' }).click();
     await page.getByRole('button', { name: 'Stop scan' }).click();
     await page.getByText('Scan stopped. Your previous results are available.').waitFor();

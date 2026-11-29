@@ -1,7 +1,7 @@
 {
   "name": "tidy-grove",
   "productName": "Tidy Grove",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "A local, open-source disk cleanup utility for macOS.",
   "license": "MIT",
   "private": true,
