@@ -6,6 +6,11 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      full_disk:
+        description: Complete a read-only scan of the hosted Mac startup volumes
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -18,7 +23,7 @@ jobs:
   check:
     name: Check on ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
+    timeout-minutes: ${{ inputs.full_disk && 45 || 15 }}
     strategy:
       fail-fast: false
       matrix:
@@ -43,4 +48,6 @@ jobs:
         run: npm run test:preview
       - name: Exercise the desktop app and native Trash
         if: runner.os == 'macOS'
+        env:
+          TIDY_GROVE_FULL_SCAN: ${{ inputs.full_disk && '1' || '0' }}
         run: npm run test:mac

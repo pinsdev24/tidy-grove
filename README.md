@@ -62,7 +62,7 @@ To create a local Tidy Grove.app, run `npm run package:mac -- arm64` on Apple Si
 
 ## Publish
 
-The CI workflow runs the tests and builds on Linux and macOS for pushes and pull requests to `main`. In the public repository’s Pages settings, select **GitHub Actions** as the source. The Product page workflow then deploys changes to the site from `main`.
+The CI workflow runs tests and builds on Linux and macOS for pushes and pull requests to `main`. A manual CI run with `full_disk` enabled also completes a read-only startup-disk scan on the hosted Mac and reports aggregate timing and coverage. In the public repository’s Pages settings, select **GitHub Actions** as the source. The Product page workflow then deploys changes to the site from `main`.
 
 ### Sign and notarize a Mac release
 

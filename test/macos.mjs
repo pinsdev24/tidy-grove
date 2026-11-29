@@ -6,8 +6,10 @@ import { test } from 'node:test';
 import { _electron as electron } from 'playwright-core';
 import electronPath from 'electron';
 
+const verifyWholeDisk = process.env.TIDY_GROVE_FULL_SCAN === '1';
+
 test('Mac desktop scans real files, respects a keeper, uses Finder Trash and cancels a live disk scan',
-  { timeout: 120_000 }, async (t) => {
+  { timeout: verifyWholeDisk ? 40 * 60_000 : 120_000 }, async (t) => {
     assert.equal(process.platform, 'darwin');
     const fixture = await mkdtemp(join(homedir(), 'tidy-grove-ci-'));
     t.after(() => rm(fixture, { recursive: true, force: true }));
@@ -51,4 +53,19 @@ test('Mac desktop scans real files, respects a keeper, uses Finder Trash and can
     await window.waitForFunction(() => /[1-9][\d,]* entr/.test(document.querySelector('.scan-progress p')?.textContent ?? ''));
     await window.getByRole('button', { name: 'Stop scan' }).click();
     await window.getByText('Scan stopped. Your previous results are available.').waitFor();
+    if (verifyWholeDisk) {
+      const started = Date.now();
+      await window.getByRole('button', { name: 'Scan my Mac' }).click();
+      await window.getByRole('heading', { name: 'Storage map', exact: true }).waitFor({ timeout: 38 * 60_000 });
+      // Only aggregate counts from the disposable hosted runner enter the CI log.
+      const summary = await window.evaluate(async () => {
+        const { disk, apps } = await window.grove.report();
+        return { entries: disk.entries, mapMs: disk.elapsedMs, readErrors: disk.skipped, apps: apps.items.length,
+          volumes: disk.roots.map(({ name, bytes }) => ({ name, bytes })) };
+      });
+      assert.ok(summary.entries > 10_000);
+      assert.deepEqual(summary.volumes.map((volume) => volume.name), ['Startup data', 'macOS system']);
+      assert.ok(summary.volumes.every((volume) => volume.bytes > 0));
+      console.log('Hosted Mac full scan', JSON.stringify({ ...summary, totalMs: Date.now() - started }));
+    }
   });
